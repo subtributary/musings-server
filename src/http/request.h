@@ -1,0 +1,74 @@
+#pragma once
+#include <asio.hpp>
+#include <map>
+#include <string>
+
+#include "response.h"
+
+namespace musings::http {
+    enum class Method {
+        GET,
+        HEAD,
+    };
+
+    enum class Protocol {
+        HTTP_1_0,
+        HTTP_1_1,
+    };
+
+    enum class RequestHeader {
+        Accept,
+        AcceptLanguage,
+        Connection,
+        ContentLength,
+    };
+
+    class Request {
+        Method method_ = Method::GET;
+        std::string target_;
+        Protocol protocol_;
+        std::map<RequestHeader, std::string> headers_;
+
+    public:
+        static constexpr int max_message_size = 8192;
+        static constexpr int max_target_size = 8000;
+
+        Request() = default;
+
+        /// Create a request by reading a socket through a buffer.
+        ///
+        /// The next request may be partially read and left in the buffer, so
+        /// use the same buffer for every request on the socket. Additionally,
+        /// set the buffer capacity to `max_message_size`.
+        Request(asio::ip::tcp::socket& socket, asio::streambuf& buffer);
+
+        /// Create a request by reading from a stream.
+        ///
+        /// WARNING:
+        /// This constructor does not limit the message size, so it must only
+        /// be used with trusted input.
+        explicit Request(std::istream& in);
+
+        Method method() const { return method_; }
+
+        const std::string& target() const { return target_; }
+
+        Protocol protocol() const { return protocol_; }
+
+        /// Get a header's value, or "" if it is not set.
+        ///
+        /// WARNING:
+        /// Header values are not validated and may be in an incorrect format.
+        std::string_view header(RequestHeader key) {
+            if (auto v = headers_.find(key); v != headers_.end())
+                return v->second;
+            return "";
+        }
+
+    private:
+        void read(std::istream& in);
+        void read_start_line(std::istream& in);
+        void read_headers(std::istream& in);
+        void read_body(std::istream& in);
+    };
+}
