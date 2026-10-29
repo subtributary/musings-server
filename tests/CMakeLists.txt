@@ -6,8 +6,8 @@ add_executable(musings_tests
     http/response.cpp
 )
 
-target_link_libraries(musings_tests PRIVATE GTest::gtest_main)
 target_link_libraries(musings_tests PRIVATE musings_core)
+target_link_libraries(musings_tests PRIVATE GTest::gtest_main)
 
 include(GoogleTest)
 gtest_discover_tests(musings_tests)

@@ -6,27 +6,30 @@ namespace {
     /// HTTP line ending
     constexpr auto EndLine = "\r\n";
 
-    const std::map<ResponseCode, std::string> code_phrases {
-        { ResponseCode::OK, "OK" },
-        { ResponseCode::MovedPermanently, "Moved Permanently" },
-        { ResponseCode::PermanentRedirect, "Permanent Redirect" },
-        { ResponseCode::BadRequest, "Bad Request" },
-        { ResponseCode::NotFound, "Not Found" },
-        { ResponseCode::MethodNotAllowed, "Method Not Allowed" },
-        { ResponseCode::ContentTooLarge, "Content Too Large" },
-        { ResponseCode::URITooLarge, "URI Too Large" },
-        { ResponseCode::UnsupportedMediaType, "Unsupported Media Type" },
-        { ResponseCode::RequestHeaderFieldsTooLarge, "Request Header Fields Too Large" },
-        { ResponseCode::InternalServerError, "Internal Server Error" },
-        { ResponseCode::NotImplemented, "Not Implemented" },
-        { ResponseCode::HTTPVersionNotSupported, "HTTP Version Not Supported" },
+    const std::map<Code, std::string> code_phrases {
+        { Code::OK, "OK" },
+        { Code::MovedPermanently, "Moved Permanently" },
+        { Code::BadRequest, "Bad Request" },
+        { Code::NotFound, "Not Found" },
+        { Code::MethodNotAllowed, "Method Not Allowed" },
+        { Code::ContentTooLarge, "Content Too Large" },
+        { Code::URITooLarge, "URI Too Large" },
+        { Code::UnsupportedMediaType, "Unsupported Media Type" },
+        { Code::InternalServerError, "Internal Server Error" },
+        { Code::NotImplemented, "Not Implemented" },
+        { Code::HTTPVersionNotSupported, "HTTP Version Not Supported" },
     };
 
-    const std::map<ResponseHeader, std::string> header_phrases {
+    const std::map<ResponseHeader, std::string> header_strings {
         { ResponseHeader::Allow, "Allow" },
         { ResponseHeader::ContentType, "Content-Type" },
         { ResponseHeader::ContentLength, "Content-Length" },
         { ResponseHeader::Location, "Location" },
+    };
+
+    const std::map<Protocol, std::string> protocol_strings {
+        { Protocol::HTTP_1_0, "HTTP/1.0" },
+        { Protocol::HTTP_1_1, "HTTP/1.1" },
     };
 
     std::string sanitize_header_value(std::string value) {
@@ -45,13 +48,13 @@ void Response::write(asio::ip::tcp::socket& socket) const {
 }
 
 void Response::write(std::ostream& out) const {
-    out << "HTTP/1.1 "
+    out << protocol_strings.at(protocol_) << " "
         << static_cast<int>(code_) << " "
         << code_phrases.at(code_)
         << EndLine;
 
     for (const auto& [header, value] : headers_) {
-        std::string header_phrase = header_phrases.at(header);
+        std::string header_phrase = header_strings.at(header);
         std::string sanitized_value = sanitize_header_value(value);
         out << header_phrase << ": " << sanitized_value << EndLine;
     }

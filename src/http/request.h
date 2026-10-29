@@ -3,8 +3,6 @@
 #include <map>
 #include <string>
 
-#include "response.h"
-
 namespace musings::http {
     enum class Method {
         GET,
@@ -59,16 +57,16 @@ namespace musings::http {
         ///
         /// WARNING:
         /// Header values are not validated and may be in an incorrect format.
-        std::string_view header(RequestHeader key) {
+        std::string_view header(RequestHeader key) const {
             if (auto v = headers_.find(key); v != headers_.end())
                 return v->second;
             return "";
         }
 
     private:
-        void read(std::istream& in);
-        void read_start_line(std::istream& in);
-        void read_headers(std::istream& in);
-        void read_body(std::istream& in);
+        void read(std::string_view message);
+        void parse_start_line(std::string_view line);
+        void parse_header_line(std::string_view line);
+        int content_length() const;
     };
 }

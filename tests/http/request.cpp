@@ -1,4 +1,5 @@
 #include "../../src/http/request.h"
+#include "../../src/http/exception.h"
 
 #include <gtest/gtest.h>
 
@@ -7,10 +8,21 @@ using namespace musings::http;
 /*
  * The tests herein are organized by the part of the HTTP message being tested.
  *
+ *  0. Whole / general
  *  1. Start line (method target protocol)
  *  2. Headers
  *  3. Body
  */
+
+TEST(RequestTest, SupportsCRNL) {
+    std::istringstream in("GET / HTTP/1.0\r\n\r\n");
+    ASSERT_NO_THROW(Request{in});
+}
+
+TEST(RequestTest, SupportsNL) {
+    std::istringstream in("GET / HTTP/1.0\n\n");
+    ASSERT_NO_THROW(Request{in});
+}
 
 /* TESTS FOR START LINE */
 
@@ -59,7 +71,7 @@ TEST(RequestTest, ParsesProtocol) {
         EXPECT_EQ(request.protocol(), Protocol::HTTP_1_0);
     }
     {
-        // We ignore the Host header, but it's required for HTTP/1.1.
+        // The Host header is required for HTTP/1.1.
         std::istringstream in("GET / HTTP/1.1\r\nHost:a\r\n\r\n");
         ASSERT_NO_THROW(request = Request(in));
         EXPECT_EQ(request.protocol(), Protocol::HTTP_1_1);
@@ -91,6 +103,25 @@ TEST(RequestTest, ParsesHeaders) {
     EXPECT_EQ(request.header(RequestHeader::Accept), "*/*");
     EXPECT_EQ(request.header(RequestHeader::AcceptLanguage), "en");
     EXPECT_EQ(request.header(RequestHeader::Connection), "close");
+}
+
+TEST(RequestTest, FailsWithoutHeadersTerminator) {
+    {
+        std::istringstream in("GET / HTTP/1.0");
+        ASSERT_THROW(Request{in}, BadRequest);
+    }
+    {
+        std::istringstream in("GET / HTTP/1.0\r\n");
+        ASSERT_THROW(Request{in}, BadRequest);
+    }
+    {
+        std::istringstream in("GET / HTTP/1.0\r\nAccept:*/*");
+        ASSERT_THROW(Request{in}, BadRequest);
+    }
+    {
+        std::istringstream in("GET / HTTP/1.0\r\nAccept:*/*\r\n");
+        ASSERT_THROW(Request{in}, BadRequest);
+    }
 }
 
 TEST(RequestTest, IgnoresCaseInHeaderNames) {
