@@ -35,27 +35,28 @@ namespace {
     }
 }
 
-Request::Request(tcp::socket& socket, asio::streambuf& buffer) {
+asio::awaitable<Request> Request::read(tcp::socket& socket, asio::streambuf& buffer)
+{
     assert(buffer.capacity() == max_message_size);
 
     try {
-        asio::read_until(socket, buffer, "\r\n\r\n");
+        constexpr auto delim = "\r\n\r\n";
+        co_await asio::async_read_until(socket, buffer, delim, asio::use_awaitable);
     } catch (std::length_error) {
         throw RequestTooLong();
     }
 
     std::istream in(&buffer);
-    read(std::string{
-        std::istreambuf_iterator(in),
-        std::istreambuf_iterator<char>()
-    });
+    co_return read(in);
 }
 
-Request::Request(std::istream& in) {
-    read(std::string{
+Request Request::read(std::istream& in) {
+    Request request;
+    request.read(std::string{
         std::istreambuf_iterator(in),
         std::istreambuf_iterator<char>()
     });
+    return request;
 }
 
 void Request::read(std::string_view message) {

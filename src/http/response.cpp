@@ -40,11 +40,14 @@ namespace {
     }
 }
 
-void Response::write(asio::ip::tcp::socket& socket) const {
+asio::awaitable<void> Response::write(asio::ip::tcp::socket& socket) const {
+    // write to buffer
     asio::streambuf buffer;
     std::ostream out(&buffer);
     write(out);
-    asio::write(socket, buffer);
+
+    // write to socket
+    co_await asio::async_write(socket, buffer, asio::use_awaitable);
 }
 
 void Response::write(std::ostream& out) const {

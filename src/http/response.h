@@ -54,7 +54,7 @@ namespace musings::http {
             headers_[header] = std::move(value);
         }
 
-        void write(asio::ip::tcp::socket& socket) const;
+        asio::awaitable<void> write(asio::ip::tcp::socket& socket) const;
         void write(std::ostream& out) const;
     };
 }

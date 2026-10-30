@@ -22,30 +22,31 @@ namespace musings::http {
     };
 
     class Request {
-        Method method_ = Method::GET;
+        Method method_;
         std::string target_;
         Protocol protocol_;
         std::map<RequestHeader, std::string> headers_;
 
+        Request() = default;
     public:
         static constexpr int max_message_size = 8192;
         static constexpr int max_target_size = 8000;
-
-        Request() = default;
 
         /// Create a request by reading a socket through a buffer.
         ///
         /// The next request may be partially read and left in the buffer, so
         /// use the same buffer for every request on the socket. Additionally,
         /// set the buffer capacity to `max_message_size`.
-        Request(asio::ip::tcp::socket& socket, asio::streambuf& buffer);
+        static asio::awaitable<Request> read(
+            asio::ip::tcp::socket& socket,
+            asio::streambuf& buffer);
 
         /// Create a request by reading from a stream.
         ///
         /// WARNING:
         /// This constructor does not limit the message size, so it must only
         /// be used with trusted input.
-        explicit Request(std::istream& in);
+        static Request read(std::istream& in);
 
         Method method() const { return method_; }
 

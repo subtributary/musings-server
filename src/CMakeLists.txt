@@ -6,6 +6,7 @@ add_library(musings_core
     app/config.cpp
     http/request.cpp
     http/response.cpp
+    http/server.cpp
 )
 target_link_libraries(musings_core PRIVATE asio::asio)
 target_link_libraries(musings_core PRIVATE cxxopts::cxxopts)
