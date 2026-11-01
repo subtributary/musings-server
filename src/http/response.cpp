@@ -40,29 +40,20 @@ namespace {
     }
 }
 
-asio::awaitable<void> Response::write(asio::ip::tcp::socket& socket) const {
-    // write to buffer
-    asio::streambuf buffer;
-    std::ostream out(&buffer);
-    write(out);
+asio::awaitable<void> Response::write(Socket& socket) const {
+    std::ostringstream out;
 
-    // write to socket
-    co_await asio::async_write(socket, buffer, asio::use_awaitable);
-}
-
-void Response::write(std::ostream& out) const {
     out << protocol_strings.at(protocol_) << " "
         << static_cast<int>(code_) << " "
         << code_phrases.at(code_)
         << EndLine;
-
     for (const auto& [header, value] : headers_) {
         std::string header_phrase = header_strings.at(header);
         std::string sanitized_value = sanitize_header_value(value);
         out << header_phrase << ": " << sanitized_value << EndLine;
     }
-
     out << EndLine;
-
     out << body_;
+
+    co_await socket.write(out.view());
 }

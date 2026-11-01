@@ -27,3 +27,7 @@ asio::awaitable<std::string> AsioSocket::read_line() {
     std::istream in(&buffer_);
     co_return Socket::read_line(in);
 }
+
+asio::awaitable<void> AsioSocket::write(std::string_view message) {
+    co_await asio::async_write(socket_, asio::buffer(message), asio::use_awaitable);
+}

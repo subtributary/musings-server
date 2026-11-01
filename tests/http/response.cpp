@@ -20,16 +20,14 @@ using namespace musings::http;
 
 TEST(ResponseTest, UsesSameProtocolAsRequest) {
     {
-        MockSocket in("GET / HTTP/1.0\r\n\r\n");
-        std::ostringstream out;
-        Response(wait(Request::read(in))).write(out);
-        ASSERT_EQ(out.str(), "HTTP/1.0 200 OK\r\n\r\n");
+        MockSocket socket("GET / HTTP/1.0\r\n\r\n");
+        wait(Response(wait(Request::read(socket))).write(socket));
+        ASSERT_EQ(socket.read(), "HTTP/1.0 200 OK\r\n\r\n");
     }
     {
-        MockSocket in("GET / HTTP/1.1\r\n\r\n");
-        std::ostringstream out;
-        Response(wait(Request::read(in))).write(out);
-        ASSERT_EQ(out.str(), "HTTP/1.1 200 OK\r\n\r\n");
+        MockSocket socket("GET / HTTP/1.1\r\n\r\n");
+        wait(Response(wait(Request::read(socket))).write(socket));
+        ASSERT_EQ(socket.read(), "HTTP/1.1 200 OK\r\n\r\n");
     }
 }
 
@@ -39,89 +37,90 @@ TEST(ResponseTest, UsesCorrectCodePhrase) {
         Response response;
         response.code(Code::OK);
 
-        std::ostringstream out;
-        response.write(out);
-        ASSERT_EQ(out.str(), "HTTP/1.0 200 OK\r\n\r\n");
+        MockSocket socket;
+        wait(response.write(socket));
+        ASSERT_EQ(socket.read(), "HTTP/1.0 200 OK\r\n\r\n");
     }
     {
         Response response;
         response.code(Code::MovedPermanently);
 
-        std::ostringstream out;
-        response.write(out);
-        ASSERT_EQ(out.str(), "HTTP/1.0 301 Moved Permanently\r\n\r\n");
+        MockSocket socket;
+        wait(response.write(socket));
+        ASSERT_EQ(socket.read(), "HTTP/1.0 301 Moved Permanently\r\n\r\n");
     }
     {
         Response response;
         response.code(Code::BadRequest);
 
-        std::ostringstream out;
-        response.write(out);
-        ASSERT_EQ(out.str(), "HTTP/1.0 400 Bad Request\r\n\r\n");
+        MockSocket socket;
+        wait(response.write(socket));
+        ASSERT_EQ(socket.read(), "HTTP/1.0 400 Bad Request\r\n\r\n");
     }
     {
         Response response;
         response.code(Code::NotFound);
 
-        std::ostringstream out;
-        response.write(out);
-        ASSERT_EQ(out.str(), "HTTP/1.0 404 Not Found\r\n\r\n");
+        MockSocket socket;
+        wait(response.write(socket));
+        ASSERT_EQ(socket.read(), "HTTP/1.0 404 Not Found\r\n\r\n");
     }
     {
         Response response;
         response.code(Code::MethodNotAllowed);
 
-        std::ostringstream out;
-        response.write(out);
-        ASSERT_EQ(out.str(), "HTTP/1.0 405 Method Not Allowed\r\n\r\n");
+        MockSocket socket;
+        wait(response.write(socket));
+        ASSERT_EQ(socket.read(), "HTTP/1.0 405 Method Not Allowed\r\n\r\n");
     }
     {
         Response response;
         response.code(Code::ContentTooLarge);
 
-        std::ostringstream out;
-        response.write(out);
-        ASSERT_EQ(out.str(), "HTTP/1.0 413 Content Too Large\r\n\r\n");
+        MockSocket socket;
+        wait(response.write(socket));
+        ASSERT_EQ(socket.read(), "HTTP/1.0 413 Content Too Large\r\n\r\n");
     }
     {
         Response response;
         response.code(Code::URITooLarge);
 
-        std::ostringstream out;
-        response.write(out);
-        ASSERT_EQ(out.str(), "HTTP/1.0 414 URI Too Large\r\n\r\n");
+        MockSocket socket;
+        wait(response.write(socket));
+        ASSERT_EQ(socket.read(), "HTTP/1.0 414 URI Too Large\r\n\r\n");
     }
     {
         Response response;
         response.code(Code::UnsupportedMediaType);
 
-        std::ostringstream out;
-        response.write(out);
-        ASSERT_EQ(out.str(), "HTTP/1.0 415 Unsupported Media Type\r\n\r\n");
+        MockSocket socket;
+        wait(response.write(socket));
+        ASSERT_EQ(socket.read(),
+            "HTTP/1.0 415 Unsupported Media Type\r\n\r\n");
     }
     {
         Response response;
         response.code(Code::InternalServerError);
 
-        std::ostringstream out;
-        response.write(out);
-        ASSERT_EQ(out.str(), "HTTP/1.0 500 Internal Server Error\r\n\r\n");
+        MockSocket socket;
+        wait(response.write(socket));
+        ASSERT_EQ(socket.read(), "HTTP/1.0 500 Internal Server Error\r\n\r\n");
     }
     {
         Response response;
         response.code(Code::NotImplemented);
 
-        std::ostringstream out;
-        response.write(out);
-        ASSERT_EQ(out.str(), "HTTP/1.0 501 Not Implemented\r\n\r\n");
+        MockSocket socket;
+        wait(response.write(socket));
+        ASSERT_EQ(socket.read(), "HTTP/1.0 501 Not Implemented\r\n\r\n");
     }
     {
         Response response;
         response.code(Code::HTTPVersionNotSupported);
 
-        std::ostringstream out;
-        response.write(out);
-        ASSERT_EQ(out.str(),
+        MockSocket socket;
+        wait(response.write(socket));
+        ASSERT_EQ(socket.read(),
             "HTTP/1.0 505 HTTP Version Not Supported\r\n\r\n");
     }
 }
@@ -134,10 +133,10 @@ TEST(ResponseTest, SendsHeaders) {
     response.header(ResponseHeader::ContentType, "text/plain");
     response.header(ResponseHeader::Location, "/");
 
-    std::ostringstream out;
-    response.write(out);
+    MockSocket socket;
+    wait(response.write(socket));
 
-    ASSERT_EQ(out.str(),
+    ASSERT_EQ(socket.read(),
         "HTTP/1.0 200 OK\r\n"
         "Allow: GET\r\n"
         "Content-Type: text/plain\r\n"
@@ -151,8 +150,8 @@ TEST(ResponseTest, SendBody) {
     Response response;
     response.body("hello");
 
-    std::ostringstream out;
-    response.write(out);
+    MockSocket socket;
+    wait(response.write(socket));
 
-    ASSERT_EQ(out.str(), "HTTP/1.0 200 OK\r\n\r\nhello");
+    ASSERT_EQ(socket.read(), "HTTP/1.0 200 OK\r\n\r\nhello");
 }

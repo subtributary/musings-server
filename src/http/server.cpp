@@ -1,5 +1,6 @@
 #include "server.h"
 
+#include "exception.h"
 #include "request.h"
 #include "response.h"
 
@@ -37,7 +38,8 @@ asio::awaitable<void> Server::session(tcp::socket socket) {
 
             // todo: if not persistent, break
         }
-    } catch (const std::exception &ex) {
-        throw;
+    } catch (BadRequest ex) {
+        Response response;
+        response.write(socket):
     }
 }

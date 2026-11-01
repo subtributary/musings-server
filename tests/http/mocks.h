@@ -4,15 +4,26 @@
 
 class MockSocket : public musings::http::Socket {
     std::string data_;
-    std::istringstream stream_;
+    std::stringstream stream_;
 public:
+    MockSocket() = default;
+
     explicit MockSocket(std::string data) :
         data_(std::move(data)),
         stream_(data_)
     {}
+
     explicit operator bool() const override { return !!stream_; }
+
     asio::awaitable<std::string> read_line() override {
         co_return Socket::read_line(stream_);
+    }
+
+    std::string read() const { return stream_.str(); }
+
+    asio::awaitable<void> write(std::string_view message) override {
+        stream_ << message;
+        co_return;
     }
 };
 
