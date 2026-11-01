@@ -4,6 +4,7 @@ find_package(nlohmann_json CONFIG REQUIRED)
 
 add_library(musings_core
     app/config.cpp
+    http/exception.cpp
     http/request.cpp
     http/response.cpp
     http/socket.cpp

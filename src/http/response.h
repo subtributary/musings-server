@@ -1,6 +1,5 @@
 #pragma once
 #include <string>
-#include <asio/ip/tcp.hpp>
 
 #include "request.h"
 
@@ -16,6 +15,7 @@ namespace musings::http {
         ContentTooLarge = 413,
         URITooLarge = 414,
         UnsupportedMediaType = 415,
+        RequestHeaderFieldsTooLarge = 431,
 
         InternalServerError = 500,
         NotImplemented = 501,
@@ -24,6 +24,7 @@ namespace musings::http {
 
     enum class ResponseHeader {
         Allow,
+        Connection,
         ContentLength,
         ContentType,
         Location,
@@ -44,7 +45,7 @@ namespace musings::http {
             protocol_(request.protocol())
         {}
 
-        void body(std::string value) { body_ = std::move(value); }
+        void body(std::string_view value) { body_ = value; }
 
         void code(Code code) { code_ = code; }
 

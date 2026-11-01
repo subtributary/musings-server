@@ -15,6 +15,8 @@ namespace {
         { Code::ContentTooLarge, "Content Too Large" },
         { Code::URITooLarge, "URI Too Large" },
         { Code::UnsupportedMediaType, "Unsupported Media Type" },
+        { Code::RequestHeaderFieldsTooLarge,
+            "Request Header Fields Too Large" },
         { Code::InternalServerError, "Internal Server Error" },
         { Code::NotImplemented, "Not Implemented" },
         { Code::HTTPVersionNotSupported, "HTTP Version Not Supported" },
@@ -22,8 +24,9 @@ namespace {
 
     const std::map<ResponseHeader, std::string> header_strings {
         { ResponseHeader::Allow, "Allow" },
-        { ResponseHeader::ContentType, "Content-Type" },
+        { ResponseHeader::Connection, "Connection" },
         { ResponseHeader::ContentLength, "Content-Length" },
+        { ResponseHeader::ContentType, "Content-Type" },
         { ResponseHeader::Location, "Location" },
     };
 

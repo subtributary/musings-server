@@ -100,6 +100,15 @@ TEST(ResponseTest, UsesCorrectCodePhrase) {
     }
     {
         Response response;
+        response.code(Code::RequestHeaderFieldsTooLarge);
+
+        MockSocket socket;
+        wait(response.write(socket));
+        ASSERT_EQ(socket.read(),
+            "HTTP/1.0 431 Request Header Fields Too Large\r\n\r\n");
+    }
+    {
+        Response response;
         response.code(Code::InternalServerError);
 
         MockSocket socket;
@@ -130,6 +139,7 @@ TEST(ResponseTest, UsesCorrectCodePhrase) {
 TEST(ResponseTest, SendsHeaders) {
     Response response;
     response.header(ResponseHeader::Allow, "GET");
+    response.header(ResponseHeader::Connection, "close");
     response.header(ResponseHeader::ContentType, "text/plain");
     response.header(ResponseHeader::Location, "/");
 
@@ -139,6 +149,7 @@ TEST(ResponseTest, SendsHeaders) {
     ASSERT_EQ(socket.read(),
         "HTTP/1.0 200 OK\r\n"
         "Allow: GET\r\n"
+        "Connection: close\r\n"
         "Content-Type: text/plain\r\n"
         "Location: /\r\n"
         "\r\n");
