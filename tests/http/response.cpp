@@ -1,7 +1,7 @@
 #include "../../src/http/response.h"
-
 #include <ranges>
 #include <gtest/gtest.h>
+#include "mocks.h"
 
 using namespace musings::http;
 
@@ -20,14 +20,16 @@ using namespace musings::http;
 
 TEST(ResponseTest, UsesSameProtocolAsRequest) {
     {
-        std::stringstream stream("GET / HTTP/1.0\r\n\r\n");
-        Response(Request::read(stream)).write(stream);
-        ASSERT_EQ(stream.str(), "HTTP/1.0 200 OK\r\n\r\n");
+        MockSocket in("GET / HTTP/1.0\r\n\r\n");
+        std::ostringstream out;
+        Response(wait(Request::read(in))).write(out);
+        ASSERT_EQ(out.str(), "HTTP/1.0 200 OK\r\n\r\n");
     }
     {
-        std::stringstream stream("GET / HTTP/1.1\r\n\r\n");
-        Response(Request::read(stream)).write(stream);
-        ASSERT_EQ(stream.str(), "HTTP/1.1 200 OK\r\n\r\n");
+        MockSocket in("GET / HTTP/1.1\r\n\r\n");
+        std::ostringstream out;
+        Response(wait(Request::read(in))).write(out);
+        ASSERT_EQ(out.str(), "HTTP/1.1 200 OK\r\n\r\n");
     }
 }
 

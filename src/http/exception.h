@@ -13,6 +13,29 @@ namespace musings::http {
         explicit BadRequest(const std::string &what) :
             std::runtime_error(what)
         {}
+        //virtual Response to_response() const;
+    };
+
+    /// Request content length is greater than 0.
+    /// The body may be longer, but it must evaluate to a length of 0.
+    ///
+    /// The server should respond with "413 Content Too Large".
+    struct ContentTooLong : BadRequest {
+        ContentTooLong() : BadRequest("request content too long") {}
+    };
+
+    /// Request header field is too long.
+    ///
+    /// The server should respond with "431 Request Header Fields Too Large".
+    struct HeaderTooLong : BadRequest {
+        HeaderTooLong() : BadRequest("header too long") {}
+    };
+
+    /// Request header fields are too numerous.
+    ///
+    /// The server should respond with "431 Request Header Fields Too Large".
+    struct HeadersTooNumerous : BadRequest {
+        HeadersTooNumerous() : BadRequest("headers too numerous") {}
     };
 
     /// Request method is not supported.
@@ -23,19 +46,10 @@ namespace musings::http {
     };
 
     /// Request message is too long for the buffer.
-    /// The buffer should be set to a size of `max_message_size`.
     ///
     /// The server should respond with "413 Content Too Large".
     struct RequestTooLong : BadRequest {
         RequestTooLong() : BadRequest("request too long") {}
-    };
-
-    /// Request body is too long for the buffer.
-    /// The body length is expected to always be 0.
-    ///
-    /// The server should respond with "413 Content Too Large".
-    struct BodyTooLong : BadRequest {
-        BodyTooLong() : BadRequest("request body too long") {}
     };
 
     /// Request target is longer than `max_target_size`.

@@ -6,92 +6,70 @@
 #include "exception.h"
 
 using namespace musings::http;
-using tcp = asio::ip::tcp;
 
 namespace {
-    std::string lowercase(std::string value) {
-        std::ranges::transform(value, value.begin(), [](unsigned char c) {
-            return std::tolower(c);
-        });
-        return value;
+    bool equal_ignoring_case(std::string_view a, std::string_view b) {
+        auto cmp = [](unsigned char au, unsigned char bu) {
+            return std::tolower(au) == std::tolower(bu);
+        };
+        return std::ranges::equal(a, b, cmp);
     }
 
-    auto split_lines(std::string_view view) {
+    template<typename LengthExceptionT>
+    asio::awaitable<std::string> read_line(Socket& socket) {
+        try {
+            co_return co_await socket.read_line();
+        } catch (std::length_error) {
+            throw LengthExceptionT();
+        }
+    }
+
+    auto split_header_values(std::string_view view) {
+        // Split values per RFC 9110 §5.2-3.
         return view
-            | std::views::split('\n')
+            | std::views::split(',')
             | std::views::transform([](auto&& subrange) {
-                std::string_view line{subrange.data(), subrange.size()};
-                if (!line.empty() && line.back() == '\r')
-                    line.remove_suffix(1);
-                return line;
+                std::string_view value(subrange.begin(), subrange.end());
+
+                auto start = value.find_first_not_of(" \t");
+                if (start == std::string_view::npos)
+                    start = value.length();
+                value.remove_prefix(start);
+
+                return value;
             });
     }
-
-    std::string trim_end(std::string s) {
-        auto not_space = [](unsigned char c) { return !std::isspace(c); };
-        auto it = std::ranges::find_if(s | std::views::reverse, not_space);
-        s.erase(it.base(), s.end());
-        return s;
-    }
 }
 
-asio::awaitable<Request> Request::read(tcp::socket& socket, asio::streambuf& buffer)
-{
-    assert(buffer.capacity() == max_message_size);
-
-    try {
-        constexpr auto delim = "\r\n\r\n";
-        co_await asio::async_read_until(socket, buffer, delim, asio::use_awaitable);
-    } catch (std::length_error) {
-        throw RequestTooLong();
-    }
-
-    std::istream in(&buffer);
-    co_return read(in);
-}
-
-Request Request::read(std::istream& in) {
+asio::awaitable<Request> Request::read(Socket& socket) {
     Request request;
-    request.read(std::string{
-        std::istreambuf_iterator(in),
-        std::istreambuf_iterator<char>()
-    });
-    return request;
+    co_await request.read_start_line(socket);
+    co_await request.read_headers(socket);
+    co_await request.read_body(socket);
+    co_return request;
 }
 
-void Request::read(std::string_view message) {
-    auto lines = split_lines(message);
-    if (lines.empty())
-        throw BadRequest("message is empty");
-    auto line_iter = lines.begin();
-
-    parse_start_line(*line_iter++);
-
-    while (line_iter != lines.end() && !(*line_iter).empty()) {
-        parse_header_line(*line_iter++);
-    }
-
-    if (line_iter == lines.end())
-        throw BadRequest("last header lacks a newline");
-    if (++line_iter == lines.end())
-        throw BadRequest("headers lack a terminating empty line");
-    ++line_iter;
-
-    // We don't support anything that needs a body.
-    if (line_iter != lines.end() || content_length() > 0)
-        throw BodyTooLong();
+void Request::header(RequestHeader key, std::string_view value) {
+    auto [it, inserted] = headers_.try_emplace(key, value);
+    if (!inserted)
+        it->second.append(std::string(", ") += value);
 }
 
-void Request::parse_start_line(std::string_view line) {
+asio::awaitable<void> Request::read_start_line(Socket& socket) {
+    std::string line;
+    do
+        line = co_await read_line<RequestTooLong>(socket);
+    while (line.empty());
+
     std::regex pattern(R"((\w+) ([^ \r\n]+) ?([^ \r\n]*))");
-    std::match_results<std::string_view::const_iterator> matches;
-    if (!std::regex_match(line.begin(), line.end(), matches, pattern))
+    std::smatch matches;
+    if (!std::regex_match(line, matches, pattern))
         throw BadRequest("start line format is invalid");
 
-    std::string method = lowercase(matches[1].str());
-    if (method == "get")
+    std::string method = matches[1].str();
+    if (equal_ignoring_case(method, "GET"))
         method_ = Method::GET;
-    else if (method == "head")
+    else if (equal_ignoring_case(method, "HEAD"))
         method_ = Method::HEAD;
     else
         throw MethodNotSupported();
@@ -102,57 +80,96 @@ void Request::parse_start_line(std::string_view line) {
 
     std::string protocol;
     if (matches[3].matched)
-        protocol = lowercase(matches[3].str());
-    if (protocol == "http/1.0")
+        protocol = matches[3].str();
+    if (equal_ignoring_case(protocol, "http/1.0"))
         protocol_ = Protocol::HTTP_1_0;
-    else if (protocol == "http/1.1")
+    else if (equal_ignoring_case(protocol, "http/1.1"))
         protocol_ = Protocol::HTTP_1_1;
     else
         throw UnsupportedProtocol();
 }
 
-void Request::parse_header_line(std::string_view line) {
-    std::regex pattern(R"(([\w-]+):\s*([^\r\n]+))");
-    std::match_results<std::string_view::const_iterator> matches;
-    if (!std::regex_match(line.begin(), line.end(), matches, pattern))
-        throw BadRequest("header format is invalid");
+asio::awaitable<void> Request::read_headers(Socket& socket) {
+    int header_count = 0;
+    for (; header_count <= max_header_count; header_count++) {
+        std::string line = co_await read_line<HeaderTooLong>(socket);
+        if (line.empty())
+            break;
 
-    std::string header = lowercase(matches[1].str());
-    std::string value = trim_end(matches[2].str());
+        std::regex pattern(R"(([\w-]+):\s*([^\r\n]+?)\s*)");
+        std::smatch matches;
+        if (!std::regex_match(line, matches, pattern))
+            throw BadRequest("header format is invalid");
 
-    if (header == "accept") {
-        if (headers_.contains(RequestHeader::Accept))
-            throw BadRequest("accept header is duplicated");
-        headers_[RequestHeader::Accept] = value;
+        auto name = matches[1].str();
+        auto value = matches[2].str();
+
+        if (equal_ignoring_case(name, "accept"))
+            header(RequestHeader::Accept, value);
+        else if (equal_ignoring_case(name, "accept-language"))
+            header(RequestHeader::AcceptLanguage, value);
+        else if (equal_ignoring_case(name, "connection"))
+            header(RequestHeader::Connection, value);
+        else if (equal_ignoring_case(name, "content-length"))
+            header(RequestHeader::ContentLength, value);
+        else if (equal_ignoring_case(name, "transfer-encoding"))
+            header(RequestHeader::TransferEncoding, value);
     }
-    if (header == "accept-language") {
-        if (headers_.contains(RequestHeader::AcceptLanguage))
-            throw BadRequest("accept-language header is duplicated");
-        headers_[RequestHeader::AcceptLanguage] = value;
-    }
-    if (header == "connection") {
-        if (headers_.contains(RequestHeader::Connection))
-            throw BadRequest("connection header is duplicated");
-        headers_[RequestHeader::Connection] = value;
-    }
-    else if (header == "content-length") {
-        if (headers_.contains(RequestHeader::ContentLength))
-            throw BadRequest("content-length header is duplicated");
-        headers_[RequestHeader::ContentLength] = value;
-    }
+
+    if (header_count > max_header_count)
+        throw HeadersTooNumerous();
 }
 
-// Get the value of the content-length header.
-int Request::content_length() const {
-    auto value = header(RequestHeader::ContentLength);
-    if (value.empty())
-        return 0;
+asio::awaitable<void> Request::read_body(Socket& socket) {
+    auto content_length = header(RequestHeader::ContentLength);
+    auto transfer_encoding = header(RequestHeader::TransferEncoding);
 
-    int length;
-    auto last = value.data() + value.length();
-    auto [ptr, ec] = std::from_chars(value.data(), last, length);
-    if (ec != std::errc{} || ptr != last)
-        throw BadRequest("content-length header value is invalid");
+    // (RFC 9112 §6.3 #3) If both are set, it "ought" to be an error.
+    if (!content_length.empty() && !transfer_encoding.empty())
+        throw BadRequest("content-length and transfer-encoding are both set");
 
-    return length;
+    if (!content_length.empty()) {
+        // RFC 9110 §8.6 says we MAY reject a comma-separated list,
+        // but RFC 9112 §6.3 #5 implies that it should be accepted.
+        // Both sources require all values to be the same.
+        auto values = split_header_values(content_length);
+        auto value = *values.begin();
+        for (auto iter = values.begin(); iter != values.end(); ++iter) {
+            if (*iter != value)
+                throw BadRequest("content-length values differ");
+        }
+
+        bool is_valid = std::ranges::all_of(value, [](unsigned char c) {
+            return std::isdigit(c);
+        });
+        if (!is_valid)
+            throw BadRequest("content-length is invalid");
+
+        if (value != "0")
+            throw ContentTooLong();
+    }
+
+    if (!transfer_encoding.empty()) {
+        std::string line = co_await read_line<RequestTooLong>(socket);
+        std::string_view last_encoding = "";
+        for (auto encoding : split_header_values(transfer_encoding))
+            last_encoding = encoding;
+
+        // (RFC 9112 §6.3 #4) If the last isn't "chunked", it's a bad request.
+        if (!equal_ignoring_case(last_encoding, "chunked"))
+            throw BadRequest("transfer-encoding must end with chunked");
+
+        // (RFC 9112 §7.1) The chunk begins with its size.
+        int length = 0;
+        auto end = line.data() + line.length();
+        if (std::from_chars(line.data(), end, length).ec != std::errc{})
+            throw BadRequest("chunked body format is invalid");
+
+        // I will assume that the rest of the chunk is formatted correctly.
+
+        if (length > 0)
+            throw ContentTooLong();
+
+        // (RFC 9112 §7.1) The last chunk has no data. No more to read.
+    }
 }

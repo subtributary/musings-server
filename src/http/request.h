@@ -3,6 +3,8 @@
 #include <map>
 #include <string>
 
+#include "socket.h"
+
 namespace musings::http {
     enum class Method {
         GET,
@@ -18,40 +20,24 @@ namespace musings::http {
         Accept,
         AcceptLanguage,
         Connection,
-        ContentLength,
+        ContentLength,      // Always 0 after the request is parsed.
+        TransferEncoding,   // Does not matter after the request is parsed.
     };
 
     class Request {
-        Method method_;
+        Method method_ = Method::GET;
         std::string target_;
-        Protocol protocol_;
+        Protocol protocol_ = Protocol::HTTP_1_0;
         std::map<RequestHeader, std::string> headers_;
-
-        Request() = default;
     public:
-        static constexpr int max_message_size = 8192;
+        static constexpr int max_line_size = 8192;
+        static constexpr int max_header_count = 64;
         static constexpr int max_target_size = 8000;
 
-        /// Create a request by reading a socket through a buffer.
-        ///
-        /// The next request may be partially read and left in the buffer, so
-        /// use the same buffer for every request on the socket. Additionally,
-        /// set the buffer capacity to `max_message_size`.
-        static asio::awaitable<Request> read(
-            asio::ip::tcp::socket& socket,
-            asio::streambuf& buffer);
-
-        /// Create a request by reading from a stream.
-        ///
-        /// WARNING:
-        /// This constructor does not limit the message size, so it must only
-        /// be used with trusted input.
-        static Request read(std::istream& in);
+        static asio::awaitable<Request> read(Socket& socket);
 
         Method method() const { return method_; }
-
         const std::string& target() const { return target_; }
-
         Protocol protocol() const { return protocol_; }
 
         /// Get a header's value, or "" if it is not set.
@@ -65,9 +51,9 @@ namespace musings::http {
         }
 
     private:
-        void read(std::string_view message);
-        void parse_start_line(std::string_view line);
-        void parse_header_line(std::string_view line);
-        int content_length() const;
+        void header(RequestHeader key, std::string_view value);
+        asio::awaitable<void> read_start_line(Socket& socket);
+        asio::awaitable<void> read_headers(Socket& socket);
+        asio::awaitable<void> read_body(Socket& socket);
     };
 }
