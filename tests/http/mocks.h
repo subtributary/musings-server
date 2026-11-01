@@ -10,6 +10,7 @@ public:
         data_(std::move(data)),
         stream_(data_)
     {}
+    explicit operator bool() const override { return !!stream_; }
     asio::awaitable<std::string> read_line() override {
         co_return Socket::read_line(stream_);
     }

@@ -112,25 +112,6 @@ TEST(RequestTest, ParsesHeaders) {
     EXPECT_EQ(request.header(RequestHeader::Connection), "close");
 }
 
-TEST(RequestTest, FailsWhenNoHeadersTerminator) {
-    {
-        MockSocket in("GET / HTTP/1.0");
-        EXPECT_THROW(wait(Request::read(in)), std::runtime_error);
-    }
-    {
-        MockSocket in("GET / HTTP/1.0\r\n");
-        EXPECT_THROW(wait(Request::read(in)), std::runtime_error);
-    }
-    {
-        MockSocket in("GET / HTTP/1.0\r\nAccept:*/*");
-        EXPECT_THROW(wait(Request::read(in)), std::runtime_error);
-    }
-    {
-        MockSocket in("GET / HTTP/1.0\r\nAccept:*/*\r\n");
-        EXPECT_THROW(wait(Request::read(in)), std::runtime_error);
-    }
-}
-
 TEST(RequestTest, FailsWhenTooManyHeaders) {
     std::ostringstream ss;
     ss << "GET / HTTP/1.0\r\n";

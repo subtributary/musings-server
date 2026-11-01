@@ -24,12 +24,11 @@ asio::awaitable<void> Server::listen() {
 }
 
 asio::awaitable<void> Server::session(tcp::socket socket) {
-    asio::streambuf incoming(Request::max_message_size);
-    asio::streambuf outgoing;
+    AsioSocket socket(socket, Request::max_line_size);
 
     try {
-        while (socket.is_open()) {
-            Request request = co_await Request::read(socket, incoming);
+        while (socket) {
+            Request request = co_await Request::read(socket);
             Response response(request);
 
             // todo: run pipelines
