@@ -42,7 +42,8 @@ asio::awaitable<void> Server::session(asio::ip::tcp::socket socket) {
 
             co_await response.write(writer);
 
-            // todo: if not persistent, return
+            if (!request.persistent())
+                break;
         }
     } catch (BadRequest ex) {
         request_exception = ex;

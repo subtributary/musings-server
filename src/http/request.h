@@ -47,10 +47,6 @@ namespace musings::http {
             method_(method), target_(target), protocol_(protocol)
         {}
 
-        Method method() const { return method_; }
-        const std::string& target() const { return target_; }
-        Protocol protocol() const { return protocol_; }
-
         /// Get a header's value. If it is unset, an empty string is returned.
         ///
         /// @warning Header values are not validated for correct formatting.
@@ -59,6 +55,15 @@ namespace musings::http {
                 return v->second;
             return "";
         }
+
+        Method method() const { return method_; }
+
+        /// Whether the client has requested a persistent connection.
+        bool persistent() const;
+
+        Protocol protocol() const { return protocol_; }
+
+        const std::string& target() const { return target_; }
 
     private:
         void header(RequestHeader key, std::string_view value);

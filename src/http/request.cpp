@@ -55,6 +55,16 @@ void Request::header(RequestHeader key, std::string_view value) {
         it->second.append(std::string(", ") += value);
 }
 
+bool Request::persistent() const {
+    auto connection = header(RequestHeader::Connection);
+    if (equal_ignoring_case(connection, "keep-alive"))
+        return true;
+    if (equal_ignoring_case(connection, "close"))
+        return false;
+
+    return protocol_ == Protocol::HTTP_1_1;
+}
+
 asio::awaitable<void> Request::read_start_line(SocketReader& socket) {
     std::string line;
     do

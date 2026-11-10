@@ -45,6 +45,34 @@ TEST(RequestTest, ThrowsOnJustCR) {
     ASSERT_THROW(wait(Request::read(in)), BadRequest);
 }
 
+TEST(RequestTest, DetectsPersistentConnections) {
+    {
+        MockSocketReader in("GET / HTTP/1.0\r\n\r\n");
+        Request request = wait(Request::read(in));
+        ASSERT_FALSE(request.persistent());
+    }
+    {
+        MockSocketReader in(
+            "GET / HTTP/1.0\r\n"
+            "Connection: keep-alive\r\n\r\n");
+        Request request = wait(Request::read(in));
+        ASSERT_TRUE(request.persistent());
+    }
+    {
+        MockSocketReader in("GET / HTTP/1.1\r\nHost:h\r\n\r\n");
+        Request request = wait(Request::read(in));
+        ASSERT_TRUE(request.persistent());
+    }
+    {
+        MockSocketReader in(
+            "GET / HTTP/1.1\r\n"
+            "Host: h\r\n"
+            "Connection: close\r\n\r\n");
+        Request request = wait(Request::read(in));
+        ASSERT_FALSE(request.persistent());
+    }
+}
+
 /* TESTS FOR START LINE */
 
 TEST(RequestTest, FailsOnInvalidStartLine) {
@@ -95,8 +123,7 @@ TEST(RequestTest, ParsesProtocol) {
         EXPECT_EQ(request.protocol(), Protocol::HTTP_1_0);
     }
     {
-        // The Host header is required for HTTP/1.1.
-        MockSocketReader in("GET / HTTP/1.1\r\nHost:a\r\n\r\n");
+        MockSocketReader in("GET / HTTP/1.1\r\nHost:h\r\n\r\n");
         Request request = wait(Request::read(in));
         EXPECT_EQ(request.protocol(), Protocol::HTTP_1_1);
     }
