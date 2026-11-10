@@ -43,7 +43,7 @@ namespace {
     }
 }
 
-asio::awaitable<void> Response::write(Socket& socket) const {
+asio::awaitable<void> Response::write(SocketWriter& socket) const {
     std::ostringstream out;
 
     out << protocol_strings.at(protocol_) << " "

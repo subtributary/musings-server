@@ -2,6 +2,7 @@
 #include <string>
 
 #include "request.h"
+#include "socket-writer.h"
 
 namespace musings::http {
     enum class Code {
@@ -55,6 +56,6 @@ namespace musings::http {
             headers_[header] = std::move(value);
         }
 
-        asio::awaitable<void> write(Socket& socket) const;
+        asio::awaitable<void> write(SocketWriter& socket) const;
     };
 }

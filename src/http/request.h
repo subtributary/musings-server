@@ -3,7 +3,7 @@
 #include <map>
 #include <string>
 
-#include "socket.h"
+#include "socket-reader.h"
 
 namespace musings::http {
     enum class Method {
@@ -25,25 +25,35 @@ namespace musings::http {
     };
 
     class Request {
-        Method method_ = Method::GET;
+        Method method_;
         std::string target_;
-        Protocol protocol_ = Protocol::HTTP_1_0;
+        Protocol protocol_;
         std::map<RequestHeader, std::string> headers_;
+
+        Request() = default;
+
     public:
         static constexpr int max_line_size = 8192;
         static constexpr int max_header_count = 64;
         static constexpr int max_target_size = 8000;
 
-        static asio::awaitable<Request> read(Socket& socket);
+        /// Read a socket and parse it into a Request object.
+        static asio::awaitable<Request> read(SocketReader& socket);
+
+        /// Create a request without headers.
+        ///
+        /// This is useful for unit tests that need a request object.
+        Request(Method method, std::string_view target, Protocol protocol) :
+            method_(method), target_(target), protocol_(protocol)
+        {}
 
         Method method() const { return method_; }
         const std::string& target() const { return target_; }
         Protocol protocol() const { return protocol_; }
 
-        /// Get a header's value, or "" if it is not set.
+        /// Get a header's value. If it is unset, an empty string is returned.
         ///
-        /// WARNING:
-        /// Header values are not validated and may be in an incorrect format.
+        /// @warning Header values are not validated for correct formatting.
         std::string_view header(RequestHeader key) const {
             if (auto v = headers_.find(key); v != headers_.end())
                 return v->second;
@@ -52,8 +62,8 @@ namespace musings::http {
 
     private:
         void header(RequestHeader key, std::string_view value);
-        asio::awaitable<void> read_start_line(Socket& socket);
-        asio::awaitable<void> read_headers(Socket& socket);
-        asio::awaitable<void> read_body(Socket& socket);
+        asio::awaitable<void> read_start_line(SocketReader& socket);
+        asio::awaitable<void> read_headers(SocketReader& socket);
+        asio::awaitable<void> read_body(SocketReader& socket);
     };
 }

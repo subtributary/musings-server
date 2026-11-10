@@ -7,7 +7,9 @@ add_library(musings_core
     http/exception.cpp
     http/request.cpp
     http/response.cpp
-    http/socket.cpp
+    http/server.cpp
+    http/socket-reader.cpp
+    http/socket-writer.cpp
 )
 target_link_libraries(musings_core PRIVATE asio::asio)
 target_link_libraries(musings_core PRIVATE cxxopts::cxxopts)

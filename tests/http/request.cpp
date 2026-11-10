@@ -1,12 +1,26 @@
 #include "../../src/http/request.h"
 #include <gtest/gtest.h>
-#include "mocks.h"
+#include "wait.h"
 #include "../../src/http/exception.h"
 
 using namespace musings::http;
 
+namespace {
+    class MockSocketReader : public SocketReader {
+        std::stringstream stream_;
+    public:
+        explicit MockSocketReader(const std::string& data) : stream_(data) {}
+
+        explicit operator bool() const override { return !!stream_; }
+
+        asio::awaitable<std::string> read_line() override {
+            co_return SocketReader::read_line(stream_);
+        }
+    };
+}
+
 /*
- * The tests herein are organized by the part of the HTTP message being tested.
+ * These tests are organized by the part of the HTTP message being tested.
  *
  *  0. Whole / general
  *  1. Start line (method target protocol)
@@ -15,91 +29,91 @@ using namespace musings::http;
  */
 
 TEST(RequestTest, SupportsCRNL) {
-    MockSocket in("GET / HTTP/1.0\r\n\r\n");
+    MockSocketReader in("GET / HTTP/1.0\r\n\r\n");
     ASSERT_NO_THROW(wait(Request::read(in)));
 }
 
 // (RFC 9112 §2.2) MAY support LF as line terminator.
 TEST(RequestTest, SupportsNL) {
-    MockSocket in("GET / HTTP/1.0\n\n");
+    MockSocketReader in("GET / HTTP/1.0\n\n");
     ASSERT_NO_THROW(wait(Request::read(in)));
 }
 
 // (RFC 9112 §2.2) MUST return 400 if bare CR.
 TEST(RequestTest, ThrowsOnJustCR) {
-    MockSocket in("GET / HTTP/1.0\r\r");
+    MockSocketReader in("GET / HTTP/1.0\r\r");
     ASSERT_THROW(wait(Request::read(in)), BadRequest);
 }
 
 /* TESTS FOR START LINE */
 
 TEST(RequestTest, FailsOnInvalidStartLine) {
-    MockSocket in("bob");
+    MockSocketReader in("bob");
     ASSERT_THROW(wait(Request::read(in)), BadRequest);
 }
 
 // (RFC 9112 §2.2) SHOULD ignore at least one leading CRLF.
 TEST(RequestTest, IgnoresCRLFBeforeStart) {
-    MockSocket in("\r\nGET / HTTP/1.0\r\n\r\n");
+    MockSocketReader in("\r\nGET / HTTP/1.0\r\n\r\n");
     ASSERT_NO_THROW(wait(Request::read(in)));
 }
 
 TEST(RequestTest, ParsesMethod) {
     {
-        MockSocket in("GET / HTTP/1.0\r\n\r\n");
+        MockSocketReader in("GET / HTTP/1.0\r\n\r\n");
         Request request = wait(Request::read(in));
         EXPECT_EQ(request.method(), Method::GET);
     }
     {
-        MockSocket in("HEAD / HTTP/1.0\r\n\r\n");
+        MockSocketReader in("HEAD / HTTP/1.0\r\n\r\n");
         Request request = wait(Request::read(in));
         EXPECT_EQ(request.method(), Method::HEAD);
     }
 }
 
 TEST(RequestTest, FailsOnInvalidMethod) {
-    MockSocket in("PUT / HTTP/1.0\r\n\r\n");
+    MockSocketReader in("PUT / HTTP/1.0\r\n\r\n");
     ASSERT_THROW(wait(Request::read(in)), MethodNotSupported);
 }
 
 TEST(RequestTest, ParsesTarget) {
-    MockSocket in("GET /path HTTP/1.0\r\n\r\n");
+    MockSocketReader in("GET /path HTTP/1.0\r\n\r\n");
     Request request = wait(Request::read(in));
     EXPECT_EQ(request.target(), "/path");
 }
 
 TEST(RequestTest, FailsOnTargetTooLong) {
     std::string target(Request::max_target_size + 1, 'a');
-    MockSocket in(std::format("GET {} HTTP/1.0\r\n\r\n", target));
+    MockSocketReader in(std::format("GET {} HTTP/1.0\r\n\r\n", target));
     ASSERT_THROW(wait(Request::read(in)), TargetTooLong);
 }
 
 TEST(RequestTest, ParsesProtocol) {
     {
-        MockSocket in("GET / HTTP/1.0\r\n\r\n");
+        MockSocketReader in("GET / HTTP/1.0\r\n\r\n");
         Request request = wait(Request::read(in));
         EXPECT_EQ(request.protocol(), Protocol::HTTP_1_0);
     }
     {
         // The Host header is required for HTTP/1.1.
-        MockSocket in("GET / HTTP/1.1\r\nHost:a\r\n\r\n");
+        MockSocketReader in("GET / HTTP/1.1\r\nHost:a\r\n\r\n");
         Request request = wait(Request::read(in));
         EXPECT_EQ(request.protocol(), Protocol::HTTP_1_1);
     }
 }
 
 TEST(RequestTest, FailsOnUnsupportedProtocol) {
-    MockSocket http09("GET /");
+    MockSocketReader http09("GET /");
     EXPECT_THROW(wait(Request::read(http09)), UnsupportedProtocol);
 
-    MockSocket http20("GET / HTTP/2.0");
+    MockSocketReader http20("GET / HTTP/2.0");
     EXPECT_THROW(wait(Request::read(http20)), UnsupportedProtocol);
 }
 
 /* TESTS FOR HEADERS */
 
 TEST(RequestTest, ParsesHeaders) {
-    MockSocket in(
+    MockSocketReader in(
         "GET / HTTP/1.0\r\n"
         "Accept: */*            \r\n"
         "Accept-Language: en    \r\n"
@@ -118,12 +132,12 @@ TEST(RequestTest, FailsWhenTooManyHeaders) {
     for (int i = 0; i != Request::max_header_count + 1; ++i)
         ss << "Header: value\r\n";
     ss << "\r\n";
-    MockSocket in(ss.str());
+    MockSocketReader in(ss.str());
     ASSERT_THROW(wait(Request::read(in)), HeadersTooNumerous);
 }
 
 TEST(RequestTest, FailsWhenContentLengthAndTransferEncodingSet) {
-    MockSocket in(
+    MockSocketReader in(
         "GET / HTTP/1.0\r\n"
         "Content-Length: 0\r\n"
         "Transfer-Encoding: chunked\r\n"
@@ -132,7 +146,7 @@ TEST(RequestTest, FailsWhenContentLengthAndTransferEncodingSet) {
 }
 
 TEST(RequestTest, IgnoresCaseInHeaderNames) {
-    MockSocket in(
+    MockSocketReader in(
         "GET / HTTP/1.0\r\n"
         "accept: */*            \r\n"
         "ACCEPT-LANGUAGE: en    \r\n"
@@ -144,7 +158,7 @@ TEST(RequestTest, IgnoresCaseInHeaderNames) {
 }
 
 TEST(RequestTest, TrimsSpacesAroundHeaderValues) {
-    MockSocket in(
+    MockSocketReader in(
         "GET / HTTP/1.0\r\n"
         "Accept:*/*\r\n"            // field-name ":" field-value
         "Accept-Language: en\r\n"   // field-name ":" SP field-value
@@ -158,7 +172,7 @@ TEST(RequestTest, TrimsSpacesAroundHeaderValues) {
 }
 
 TEST(RequestTest, IncludesSpacesInHeaderValues) {
-    MockSocket in(
+    MockSocketReader in(
         "GET / HTTP/1.0\r\n"
         "Accept-Language: fr-CH, fr, en \r\n"
         "\r\n");
@@ -168,7 +182,7 @@ TEST(RequestTest, IncludesSpacesInHeaderValues) {
 }
 
 TEST(RequestTest, IgnoresUnknownHeader) {
-    MockSocket in(
+    MockSocketReader in(
         "GET / HTTP/1.0\r\n"
         "Host:a\r\n"
         "\r\n");
@@ -181,15 +195,13 @@ TEST(RequestTest, IgnoresUnknownHeader) {
 // Deciding which values can't be lists, i.e. field-specific syntax, is out
 // of scope of the request parser. It will just join everything per §5.2.
 TEST(RequestTest, CombinesDuplicatedHeaders) {
-    {
-        MockSocket in(
-            "GET / HTTP/1.0\r\n"
-            "Content-Length: 0      \r\n"
-            "Content-Length: 0      \r\n"
-            "\r\n");
-        Request request = wait(Request::read(in));
-        EXPECT_EQ(request.header(RequestHeader::ContentLength), "0, 0");
-    }
+    MockSocketReader in(
+        "GET / HTTP/1.0\r\n"
+        "Content-Length: 0      \r\n"
+        "Content-Length: 0      \r\n"
+        "\r\n");
+    Request request = wait(Request::read(in));
+    EXPECT_EQ(request.header(RequestHeader::ContentLength), "0, 0");
 }
 
 /* TESTS FOR BODY */
@@ -197,14 +209,14 @@ TEST(RequestTest, CombinesDuplicatedHeaders) {
 TEST(RequestTest, ParsesEmptyBody) {
     // (RFC 9112 §6.3) Various ways to determine message body length.
     {
-        MockSocket in(
+        MockSocketReader in(
             "GET / HTTP/1.0\r\n"
             "Content-Length: 0\r\n"
             "\r\n");
         EXPECT_NO_THROW(wait(Request::read(in)));
     }
     {
-        MockSocket in(
+        MockSocketReader in(
             "GET / HTTP/1.0\r\n"
             "Content-Length: 0,0, 0\r\n"
             "\r\n");
@@ -213,7 +225,7 @@ TEST(RequestTest, ParsesEmptyBody) {
 
     // (RFC 9112 §7.1) MUST be able to parse chunked transfer coding.
     {
-        MockSocket in(
+        MockSocketReader in(
             "GET / HTTP/1.0\r\n"
             "Transfer-Encoding: chunked\r\n"
             "\r\n"
@@ -222,7 +234,7 @@ TEST(RequestTest, ParsesEmptyBody) {
         EXPECT_NO_THROW(wait(Request::read(in)));
     }
     {
-        MockSocket in(
+        MockSocketReader in(
             "GET / HTTP/1.0\r\n"
             "Transfer-Encoding: chunked\r\n"
             "\r\n"
@@ -234,7 +246,7 @@ TEST(RequestTest, ParsesEmptyBody) {
 }
 
 TEST(RequestTest, FailsOnContent) {
-    MockSocket in(
+    MockSocketReader in(
         "GET / HTTP/1.0\r\n"
         "Content-Length: 5\r\n"
         "\r\n"

@@ -16,7 +16,7 @@ namespace {
     }
 
     template<typename LengthExceptionT>
-    asio::awaitable<std::string> read_line(Socket& socket) {
+    asio::awaitable<std::string> read_line(SocketReader& socket) {
         try {
             co_return co_await socket.read_line();
         } catch (std::length_error) {
@@ -41,7 +41,7 @@ namespace {
     }
 }
 
-asio::awaitable<Request> Request::read(Socket& socket) {
+asio::awaitable<Request> Request::read(SocketReader& socket) {
     Request request;
     co_await request.read_start_line(socket);
     co_await request.read_headers(socket);
@@ -55,7 +55,7 @@ void Request::header(RequestHeader key, std::string_view value) {
         it->second.append(std::string(", ") += value);
 }
 
-asio::awaitable<void> Request::read_start_line(Socket& socket) {
+asio::awaitable<void> Request::read_start_line(SocketReader& socket) {
     std::string line;
     do
         line = co_await read_line<RequestTooLong>(socket);
@@ -89,7 +89,7 @@ asio::awaitable<void> Request::read_start_line(Socket& socket) {
         throw UnsupportedProtocol();
 }
 
-asio::awaitable<void> Request::read_headers(Socket& socket) {
+asio::awaitable<void> Request::read_headers(SocketReader& socket) {
     int header_count = 0;
     for (; header_count <= max_header_count; header_count++) {
         std::string line = co_await read_line<HeaderTooLong>(socket);
@@ -120,7 +120,7 @@ asio::awaitable<void> Request::read_headers(Socket& socket) {
         throw HeadersTooNumerous();
 }
 
-asio::awaitable<void> Request::read_body(Socket& socket) {
+asio::awaitable<void> Request::read_body(SocketReader& socket) {
     auto content_length = header(RequestHeader::ContentLength);
     auto transfer_encoding = header(RequestHeader::TransferEncoding);
 
