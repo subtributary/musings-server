@@ -47,13 +47,14 @@ namespace {
     }
 }
 
+Response Response::for_request(const Request& request) {
+    Response response;
+    response.protocol_ = request.protocol();
+    return response;
+}
+
 Response::Response() :
     protocol_(Protocol::HTTP_1_0),
-    code_(Code::OK)
-{}
-
-Response::Response(const Request& request) :
-    protocol_(request.protocol()),
     code_(Code::OK)
 {}
 

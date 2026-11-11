@@ -34,13 +34,13 @@ TEST(ResponseTest, UsesSameProtocolAsRequest) {
     {
         Request request(Method::GET, "/", Protocol::HTTP_1_0);
         MockSocketWriter out;
-        wait(Response(request).write(out));
+        wait(Response::for_request(request).write(out));
         ASSERT_EQ(out.data(), "HTTP/1.0 200 OK\r\n\r\n");
     }
     {
         Request request(Method::GET, "/", Protocol::HTTP_1_1);
         MockSocketWriter out;
-        wait(Response(request).write(out));
+        wait(Response::for_request(request).write(out));
         ASSERT_EQ(out.data(), "HTTP/1.1 200 OK\r\n\r\n");
     }
 }

@@ -1,8 +1,6 @@
 #include "exception.h"
-
 #include <format>
 #include <string>
-
 #include "request.h"
 
 using namespace musings::http;

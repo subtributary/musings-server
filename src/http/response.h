@@ -24,11 +24,11 @@ namespace musings::http {
         std::string body_;
 
     public:
+        // Creates a response compatible with a request.
+        static Response for_request(const Request& request);
+
         /// Creates a response using HTTP/1.0.
         Response();
-
-        // Creates a response compatible with a request.
-        explicit Response(const Request& request);
 
         void body(std::string_view value) { body_ = value; }
 

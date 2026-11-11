@@ -27,7 +27,7 @@ namespace musings::http {
         ///
         /// The response contains a body regardless of the request method. This
         /// deviates from RFC 9110 §15.5 and §15.6, but this should be harmless
-        /// since the response should be closed afterwards.
+        /// since the response should be closed afterward.
         virtual Response to_response() const;
     };
 
