@@ -2,6 +2,8 @@
 #include <ranges>
 #include <gtest/gtest.h>
 #include "wait.h"
+#include "../../src/http/request.h"
+#include "../../src/http/socket-writer.h"
 
 using namespace musings::http;
 
@@ -164,6 +166,19 @@ TEST(ResponseTest, SendsHeaders) {
         "Content-Type: text/plain\r\n"
         "Location: /\r\n"
         "\r\n");
+}
+
+TEST(ResponseTest, EmptyValueHeadersNotSent) {
+    Response response;
+    response.header(ResponseHeader::Allow, "GET");
+
+    // Set it to an empty string to remove it.
+    response.header(ResponseHeader::Allow, "");
+
+    MockSocketWriter out;
+    wait(response.write(out));
+
+    ASSERT_EQ(out.data(), "HTTP/1.0 200 OK\r\n\r\n");
 }
 
 /* TESTS FOR BODY */

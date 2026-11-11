@@ -2,6 +2,7 @@
 #include <gtest/gtest.h>
 #include "wait.h"
 #include "../../src/http/exception.h"
+#include "../../src/http/socket-reader.h"
 
 using namespace musings::http;
 

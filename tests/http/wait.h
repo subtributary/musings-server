@@ -1,4 +1,5 @@
 #pragma once
+#include <asio.hpp>
 
 /// Wraps an Asio awaitable to make it return an optional.
 ///

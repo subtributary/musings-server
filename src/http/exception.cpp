@@ -1,5 +1,9 @@
 #include "exception.h"
+
+#include <format>
 #include <string>
+
+#include "request.h"
 
 using namespace musings::http;
 
@@ -53,8 +57,7 @@ Response HeadersTooNumerous::to_response() const {
 Response MethodNotSupported::to_response() const {
     std::string content = std::format(
         "501 - Not Implemented\r\n\r\n"
-        "The request method is not supported.\r\n",
-        Request::max_header_count);
+        "The request method is not supported.\r\n");
     return create_response(Code::NotImplemented, content);
 }
 

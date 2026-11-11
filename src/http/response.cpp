@@ -1,5 +1,9 @@
 #include "response.h"
 
+#include "common.h"
+#include "request.h"
+#include "socket-writer.h"
+
 using namespace musings::http;
 
 namespace {
@@ -41,6 +45,23 @@ namespace {
         });
         return value;
     }
+}
+
+Response::Response() :
+    protocol_(Protocol::HTTP_1_0),
+    code_(Code::OK)
+{}
+
+Response::Response(const Request& request) :
+    protocol_(request.protocol()),
+    code_(Code::OK)
+{}
+
+void Response::header(ResponseHeader header, std::string value) {
+    if (value.empty())
+        headers_.erase(header);
+    else
+        headers_[header] = std::move(value);
 }
 
 asio::awaitable<void> Response::write(SocketWriter& socket) const {

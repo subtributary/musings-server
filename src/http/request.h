@@ -3,17 +3,14 @@
 #include <map>
 #include <string>
 
-#include "socket-reader.h"
+#include "common.h"
 
 namespace musings::http {
+    class SocketReader;
+
     enum class Method {
         GET,
         HEAD,
-    };
-
-    enum class Protocol {
-        HTTP_1_0,
-        HTTP_1_1,
     };
 
     enum class RequestHeader {

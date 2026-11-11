@@ -3,12 +3,15 @@
 #include "exception.h"
 #include "request.h"
 #include "response.h"
+#include "socket-reader.h"
+#include "socket-writer.h"
 
 using namespace musings::http;
 using tcp = asio::ip::tcp;
 
-Server::Server(int port) :
-    acceptor_(context_, tcp::endpoint(tcp::v4(), port))
+Server::Server(int port, RequestHandler handler) :
+    acceptor_(context_, tcp::endpoint(tcp::v4(), port)),
+    handler_(handler)
 {
     asio::co_spawn(context_, listen(), asio::detached);
 }
@@ -36,10 +39,8 @@ asio::awaitable<void> Server::session(asio::ip::tcp::socket socket) {
     try {
         while (reader) {
             Request request = co_await Request::read(reader);
-            Response response(request);
 
-            // todo: run pipelines
-
+            Response response = handler_(request);
             co_await response.write(writer);
 
             if (!request.persistent())
