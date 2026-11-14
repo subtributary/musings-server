@@ -1,5 +1,7 @@
 #include "server.h"
 
+#include <iostream>
+
 #include "exception.h"
 #include "request.h"
 #include "response.h"
@@ -7,11 +9,11 @@
 #include "socket-writer.h"
 
 using namespace musings::http;
+using namespace musings::shared;
 using tcp = asio::ip::tcp;
 
-Server::Server(int port, RequestHandler handler) :
-    acceptor_(context_, tcp::endpoint(tcp::v4(), port)),
-    handler_(handler)
+Server::Server(int port) :
+    acceptor_(context_, tcp::endpoint(tcp::v4(), port))
 {
     asio::co_spawn(context_, listen(), asio::detached);
 }
@@ -36,24 +38,45 @@ asio::awaitable<void> Server::session(asio::ip::tcp::socket socket) {
     AsioSocketWriter writer(socket);
 
     std::optional<BadRequest> request_exception;
+
     try {
-        while (reader) {
-            Request request = co_await Request::read(reader);
-
-            Response response = handler_(request);
-            co_await response.write(writer);
-
-            if (!request.persistent())
-                break;
-        }
-    } catch (BadRequest ex) {
+        co_await session_loop(reader, writer);
+    } catch (const BadRequest& ex) {
+        std::cerr << std::format("Request cannot be parsed: {}", ex.what());
         request_exception = ex;
-        // We will handle the exception outside the try block,
-        // because we cannot use `co_await` within a handler.
+    } catch (const std::exception& ex) {
+        std::cerr << std::format("Unhandled exception in session loop: {}", ex.what());
+        throw;
     }
 
+    // Handled outside the catch so we can co_await.
     if (request_exception.has_value()) {
         auto response = request_exception.value().to_response();
         co_await response.write(writer);
+    }
+
+    // Graceful shutdown.
+    try {
+        socket.shutdown(tcp::socket::shutdown_send);
+        co_await reader.drain();
+        socket.close();
+    } catch (const std::exception& ex) {
+        std::cerr << std::format("Unhandled exception in session shutdown: {}", ex.what());
+        throw;
+    }
+}
+
+asio::awaitable<void> Server::session_loop(
+    AsioSocketReader& reader,
+    AsioSocketWriter& writer)
+{
+    while (reader) {
+        Request request = co_await Request::read(reader);
+
+        Response response = handle(request);
+        co_await response.write(writer);
+
+        if (!request.persistent())
+            break;
     }
 }

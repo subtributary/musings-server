@@ -1,23 +1,33 @@
 #pragma once
 #include <asio.hpp>
 
+namespace musings::shared {
+    class Logger;
+}
+
 namespace musings::http {
+    class AsioSocketWriter;
+    class AsioSocketReader;
     class Request;
     class Response;
-
-    typedef Response (*RequestHandler)(const Request& request);
 
     class Server {
         asio::io_context context_;
         asio::ip::tcp::acceptor acceptor_;
-        RequestHandler handler_;
 
     public:
-        explicit Server(int port, RequestHandler handler);
+        virtual ~Server() {}
+        explicit Server(int port);
         void run();
+
+    protected:
+        virtual Response handle(const Request& request) = 0;
 
     private:
         asio::awaitable<void> listen();
         asio::awaitable<void> session(asio::ip::tcp::socket socket);
+        asio::awaitable<void> session_loop(
+            AsioSocketReader& reader,
+            AsioSocketWriter& writer);
     };
 }

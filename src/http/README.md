@@ -1,11 +1,11 @@
 # Musings HTTP Library
 
-The HTTP library implements the HTTP protocol.
+The HTTP library implements as much of the HTTP protocol that is needed by Musings.
+It wraps the Asio library and presents a more targeted interface.
 
 ## Using the library
 
-In your main code, create a `Server` (in "server.h").
-Pass its constructor a port and your request handler.
+Create a derived class from `Server` and override the `handle` method.
 To enter the listening loop, call `run()` on the server object.
 It will continue indefinitely.
 
@@ -21,16 +21,19 @@ You should parse those requests and return appropriate responses.
 ### Example
 
 ```c++
-#include "request.h"
 #include "response.h"
 #include "server.h"
 
-Response handler(Request request) {
-    return Response::for_request(request);
-}
+class MyServer : public Server {
+protected:
+    MyServer(int port) : Server(port) {}
+    Response handle(const Request& request) override {
+        return Response::for_request(request);
+    }
+};
 
 int main() {
-    Server server(8080, handler);
+    MyServer server(8080);
     server.run();
 }
 ```

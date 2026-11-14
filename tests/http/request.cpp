@@ -14,6 +14,11 @@ namespace {
 
         explicit operator bool() const override { return !!stream_; }
 
+        asio::awaitable<void> drain() override {
+            stream_.clear();
+            co_return;
+        }
+
         asio::awaitable<std::string> read_line() override {
             co_return SocketReader::read_line(stream_);
         }
