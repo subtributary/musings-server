@@ -40,18 +40,18 @@ namespace {
     }
 }
 
-asio::awaitable<Request> Request::read(SocketReader& socket) {
+asio::awaitable<std::optional<Request>> Request::read(SocketReader& socket) {
     Request request;
     co_await request.read_start_line(socket);
+
+    // We get an EOF here if the user agent closes the connection gracefully.
+    // We do not check again after this because future EOFs are an exception.
+    if (!socket)
+        co_return std::nullopt;
+
     co_await request.read_headers(socket);
     co_await request.read_body(socket);
     co_return request;
-}
-
-void Request::header(RequestHeader key, std::string_view value) {
-    auto [it, inserted] = headers_.try_emplace(key, value);
-    if (!inserted)
-        it->second.append(std::string(", ") += value);
 }
 
 bool Request::persistent() const {
@@ -64,11 +64,21 @@ bool Request::persistent() const {
     return protocol_ == Protocol::HTTP_1_1;
 }
 
+void Request::header(RequestHeader key, std::string_view value) {
+    auto [it, inserted] = headers_.try_emplace(key, value);
+    if (!inserted)
+        it->second.append(std::string(", ") += value);
+}
+
 asio::awaitable<void> Request::read_start_line(SocketReader& socket) {
     std::string line;
     do
         line = co_await read_line<RequestTooLong>(socket);
-    while (line.empty());
+    while (socket && line.empty());
+
+    // We get an EOF here if the user agent closes the connection gracefully.
+    if (!socket)
+        co_return;
 
     std::regex pattern(R"((\w+) ([^ \r\n]+) ?([^ \r\n]*))");
     std::smatch matches;

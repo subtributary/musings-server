@@ -3,6 +3,7 @@
 #include <iostream>
 
 #include "exception.h"
+#include "middlewares/base.h"
 #include "request.h"
 #include "response.h"
 #include "socket-reader.h"
@@ -70,13 +71,29 @@ asio::awaitable<void> Server::session_loop(
     AsioSocketReader& reader,
     AsioSocketWriter& writer)
 {
-    while (reader) {
-        Request request = co_await Request::read(reader);
+    while (true) {
+        auto request = co_await Request::read(reader);
+        if (!request.has_value())
+            break;
 
-        Response response = handle(request);
+        Response response = handle(request.value());
         co_await response.write(writer);
 
-        if (!request.persistent())
+        if (!request.value().persistent() || response.closing())
             break;
     }
+}
+
+void Server::use(std::unique_ptr<Middleware>&& middleware) {
+    if (first_ == nullptr) {
+        first_ = std::move(middleware);
+        return;
+    }
+
+    // There aren't many middlewares, so a linear search for the end is fine.
+    Middleware* last = first_.get();
+    while (last->next_ != nullptr)
+        last = last->next_.get();
+
+    last->next_ = std::move(middleware);
 }

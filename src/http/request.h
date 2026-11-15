@@ -35,7 +35,8 @@ namespace musings::http {
         static constexpr int max_target_size = 8000;
 
         /// Read a socket and parse it into a Request object.
-        static asio::awaitable<Request> read(SocketReader& socket);
+        /// If EOF, nothing is returned.
+        static asio::awaitable<std::optional<Request>> read(SocketReader& socket);
 
         /// Create a request without headers.
         ///
@@ -60,6 +61,7 @@ namespace musings::http {
 
         Protocol protocol() const { return protocol_; }
 
+        /// URI of the resource that is requested.
         const std::string& target() const { return target_; }
 
     private:

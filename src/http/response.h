@@ -22,6 +22,7 @@ namespace musings::http {
         Code code_;
         std::map<ResponseHeader, std::string> headers_;
         std::string body_;
+        bool closing_;
 
     public:
         // Creates a response compatible with a request.
@@ -31,6 +32,12 @@ namespace musings::http {
         Response();
 
         void body(std::string_view value) { body_ = value; }
+
+        /// Closes the connection after the response is sent.
+        void close() { closing_ = true; }
+
+        /// Whether the connection will be closed after the response is sent.
+        bool closing() const { return closing_; }
 
         void code(Code code) { code_ = code; }
 
