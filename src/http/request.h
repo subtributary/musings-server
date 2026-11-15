@@ -3,15 +3,10 @@
 #include <map>
 #include <string>
 
-#include "common.h"
+#include "enums.h"
 
 namespace musings::http {
     class SocketReader;
-
-    enum class Method {
-        GET,
-        HEAD,
-    };
 
     enum class RequestHeader {
         Accept,

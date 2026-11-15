@@ -3,7 +3,7 @@
 #include <string>
 #include <asio/awaitable.hpp>
 
-#include "common.h"
+#include "enums.h"
 
 namespace musings::http {
     class Request;
@@ -17,12 +17,23 @@ namespace musings::http {
         Location,
     };
 
+    constexpr std::string_view to_string(ResponseHeader header) noexcept {
+        switch (header) {
+            case ResponseHeader::Allow: return "Allow";
+            case ResponseHeader::Connection: return "Connection";
+            case ResponseHeader::ContentLength: return "Content-Length";
+            case ResponseHeader::ContentType: return "Content-Type";
+            case ResponseHeader::Location: return "Location";
+        }
+        return "";
+    }
+
     class Response {
         Protocol protocol_;
         Code code_;
         std::map<ResponseHeader, std::string> headers_;
         std::string body_;
-        bool closing_;
+        bool closing_ = false;
 
     public:
         // Creates a response compatible with a request.
