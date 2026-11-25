@@ -4,11 +4,14 @@ find_package(nlohmann_json CONFIG REQUIRED)
 
 add_library(musings_core
     app/config.cpp
-    http/middleware/head.cpp
-    http/exception.cpp
+    http/headers/accept-language.cpp
+    http/headers/connection.cpp
+    http/headers/content-length.cpp
+    http/headers/header.cpp
+    http/exceptions.cpp
     http/request.cpp
     http/response.cpp
-    http/server.cpp
+    #http/server.cpp
     http/socket-reader.cpp
     http/socket-writer.cpp
 )

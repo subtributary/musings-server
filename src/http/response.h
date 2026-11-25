@@ -1,48 +1,51 @@
 #pragma once
-#include <map>
 #include <string>
 #include <asio/awaitable.hpp>
-
-#include "enums.h"
+#include "code.h"
+#include "protocol.h"
+#include "headers/allow.h"
+#include "headers/connection.h"
+#include "headers/content-length.h"
+#include "headers/content-type.h"
+#include "headers/location.h"
 
 namespace musings::http {
     class Request;
+    enum class ResponseHeader;
     class SocketWriter;
 
-    enum class ResponseHeader {
-        Allow,
-        Connection,
-        ContentLength,
-        ContentType,
-        Location,
+    struct ResponseHeaders {
+        headers::AllowHeader allow;
+        headers::ConnectionHeader connection;
+        headers::ContentTypeHeader content_type;
+        headers::LocationHeader location;
+
+    private:
+        friend class Response;
+
+        /// @note This is set internally by `Response`.
+        headers::ContentLengthHeader content_length;
     };
 
-    constexpr std::string_view to_string(ResponseHeader header) noexcept {
-        switch (header) {
-            case ResponseHeader::Allow: return "Allow";
-            case ResponseHeader::Connection: return "Connection";
-            case ResponseHeader::ContentLength: return "Content-Length";
-            case ResponseHeader::ContentType: return "Content-Type";
-            case ResponseHeader::Location: return "Location";
-        }
-        return "";
-    }
-
     class Response {
-        Protocol protocol_;
-        Code code_;
-        std::map<ResponseHeader, std::string> headers_;
-        std::string body_;
         bool closing_ = false;
-
+        std::string body_;
     public:
+        Protocol protocol = Protocol::HTTP_1_0;
+        Code code = Code::OK;
+        ResponseHeaders headers;
+
         // Creates a response compatible with a request.
         static Response for_request(const Request& request);
 
         /// Creates a response using HTTP/1.0.
-        Response();
+        Response() = default;
 
-        void body(std::string_view value) { body_ = value; }
+        /// Set the body of the response.
+        void body(std::string_view body) noexcept {
+            body_ = body;
+            headers.content_length = body.size();
+        }
 
         /// Closes the connection after the response is sent.
         void close() { closing_ = true; }
@@ -50,12 +53,11 @@ namespace musings::http {
         /// Whether the connection will be closed after the response is sent.
         bool closing() const { return closing_; }
 
-        void code(Code code) { code_ = code; }
-
-        /// Set a header's value.
-        /// To remove a header, set it to an empty string.
-        void header(ResponseHeader header, std::string value);
-
         asio::awaitable<void> write(SocketWriter& socket) const;
+
+    private:
+        void write_start_line(std::ostringstream& out) const;
+        void write_header(std::ostringstream& out, const headers::Header& header) const;
+        void write_body(std::ostringstream& out) const;
     };
 }

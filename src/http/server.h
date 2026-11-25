@@ -15,7 +15,7 @@ namespace musings::http {
     class Server {
         asio::io_context context_;
         asio::ip::tcp::acceptor acceptor_;
-        std::unique_ptr<Middleware> first_;
+        Middleware* first_;
 
     public:
         explicit Server(int port);
@@ -23,10 +23,7 @@ namespace musings::http {
 
         void run();
 
-        template<typename T, typename... Args>
-        void use(Args&&... args) {
-            use(std::make_unique<T>(std::forward<Args>(args)...));
-        }
+        void use(Middleware* middleware);
 
     protected:
         virtual Response handle(const Request& request) = 0;
@@ -37,7 +34,5 @@ namespace musings::http {
         asio::awaitable<void> session_loop(
             AsioSocketReader& reader,
             AsioSocketWriter& writer);
-
-        void use(std::unique_ptr<Middleware>&& middleware);
     };
 }

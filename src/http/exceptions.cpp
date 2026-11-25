@@ -1,4 +1,4 @@
-#include "exception.h"
+#include "exceptions.h"
 #include <format>
 #include <string>
 #include "request.h"
@@ -9,13 +9,9 @@ namespace {
     // Create an HTTP/1.0 error response with text content.
     Response create_response(Code code, std::string_view text) {
         Response response;
-        response.code(code);
-
-        response.header(ResponseHeader::ContentType, "text/plain");
-        std::string content_length = std::to_string(text.size());
-        response.header(ResponseHeader::ContentLength, content_length);
-        response.header(ResponseHeader::Connection, "close");
-
+        response.code = code;
+        response.headers.content_type = "text/plain";
+        response.headers.connection = headers::ConnectionHeader::Close;
         response.body(text);
         return response;
     }

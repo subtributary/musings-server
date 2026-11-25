@@ -1,7 +1,7 @@
 #include "request.h"
 #include <ranges>
 #include <regex>
-#include "exception.h"
+#include "exceptions.h"
 #include "socket-reader.h"
 
 using namespace musings::http;
@@ -22,22 +22,6 @@ namespace {
             throw LengthExceptionT();
         }
     }
-
-    auto split_header_values(std::string_view view) {
-        // Split values per RFC 9110 §5.2-3.
-        return view
-            | std::views::split(',')
-            | std::views::transform([](auto&& subrange) {
-                std::string_view value(subrange.begin(), subrange.end());
-
-                auto start = value.find_first_not_of(" \t");
-                if (start == std::string_view::npos)
-                    start = value.length();
-                value.remove_prefix(start);
-
-                return value;
-            });
-    }
 }
 
 asio::awaitable<std::optional<Request>> Request::read(SocketReader& socket) {
@@ -55,19 +39,14 @@ asio::awaitable<std::optional<Request>> Request::read(SocketReader& socket) {
 }
 
 bool Request::persistent() const {
-    auto connection = header(RequestHeader::Connection);
-    if (equal_ignoring_case(connection, "keep-alive"))
-        return true;
-    if (equal_ignoring_case(connection, "close"))
-        return false;
-
-    return protocol_ == Protocol::HTTP_1_1;
-}
-
-void Request::header(RequestHeader key, std::string_view value) {
-    auto [it, inserted] = headers_.try_emplace(key, value);
-    if (!inserted)
-        it->second.append(std::string(", ") += value);
+    switch (protocol) {
+        case Protocol::HTTP_1_0:
+            return headers.connection == headers::ConnectionHeader::KeepAlive;
+        case Protocol::HTTP_1_1:
+            return headers.connection != headers::ConnectionHeader::Close;
+        default:
+            throw std::logic_error("unexpected enum value");
+    }
 }
 
 asio::awaitable<void> Request::read_start_line(SocketReader& socket) {
@@ -85,37 +64,38 @@ asio::awaitable<void> Request::read_start_line(SocketReader& socket) {
     if (!std::regex_match(line, matches, pattern))
         throw BadRequest("start line format is invalid");
 
-    std::string method = matches[1].str();
-    if (equal_ignoring_case(method, "GET"))
-        method_ = Method::GET;
-    else if (equal_ignoring_case(method, "HEAD"))
-        method_ = Method::HEAD;
+    std::string method_string = matches[1].str();
+    if (equal_ignoring_case(method_string, "GET"))
+        method = Method::GET;
+    else if (equal_ignoring_case(method_string, "HEAD"))
+        method = Method::HEAD;
     else
         throw MethodNotSupported();
 
-    target_ = matches[2].str();
-    if (target_.length() > max_target_size)
+    target = matches[2].str();
+    if (target.length() > max_target_size)
         throw TargetTooLong();
 
-    std::string protocol;
+    std::string protocol_string;
     if (matches[3].matched)
-        protocol = matches[3].str();
-    if (equal_ignoring_case(protocol, "http/1.0"))
-        protocol_ = Protocol::HTTP_1_0;
-    else if (equal_ignoring_case(protocol, "http/1.1"))
-        protocol_ = Protocol::HTTP_1_1;
+        protocol_string = matches[3].str();
+    if (equal_ignoring_case(protocol_string, "http/1.0"))
+        protocol = Protocol::HTTP_1_0;
+    else if (equal_ignoring_case(protocol_string, "http/1.1"))
+        protocol = Protocol::HTTP_1_1;
     else
         throw UnsupportedProtocol();
 }
 
 asio::awaitable<void> Request::read_headers(SocketReader& socket) {
+    std::regex pattern(R"(([\w-]+):\s*([^\r\n]+?)\s*)");
+
     int header_count = 0;
     for (; header_count <= max_header_count; header_count++) {
         std::string line = co_await read_line<HeaderTooLong>(socket);
         if (line.empty())
             break;
 
-        std::regex pattern(R"(([\w-]+):\s*([^\r\n]+?)\s*)");
         std::smatch matches;
         if (!std::regex_match(line, matches, pattern))
             throw BadRequest("header format is invalid");
@@ -123,63 +103,44 @@ asio::awaitable<void> Request::read_headers(SocketReader& socket) {
         auto name = matches[1].str();
         auto value = matches[2].str();
 
-        if (equal_ignoring_case(name, "accept"))
-            header(RequestHeader::Accept, value);
-        else if (equal_ignoring_case(name, "accept-language"))
-            header(RequestHeader::AcceptLanguage, value);
+        if (equal_ignoring_case(name, "accept-language"))
+            headers.accept_language.parse(value);
         else if (equal_ignoring_case(name, "connection"))
-            header(RequestHeader::Connection, value);
+            headers.connection.parse(value);
         else if (equal_ignoring_case(name, "content-length"))
-            header(RequestHeader::ContentLength, value);
+            headers.content_length.parse(value);
         else if (equal_ignoring_case(name, "transfer-encoding"))
-            header(RequestHeader::TransferEncoding, value);
+            headers.transfer_encoding.parse(value);
     }
 
     if (header_count > max_header_count)
         throw HeadersTooNumerous();
+
+    if (!headers.accept_language.valid())
+        throw BadRequest("accept-language header is invalid");
+    if (!headers.connection.valid())
+        throw BadRequest("connection header is invalid");
+    if (!headers.content_length.valid())
+        throw BadRequest("content-length header is invalid");
+    if (!headers.transfer_encoding.valid())
+        throw BadRequest("transfer-encoding header is invalid");
 }
 
 asio::awaitable<void> Request::read_body(SocketReader& socket) {
-    auto content_length = header(RequestHeader::ContentLength);
-    auto transfer_encoding = header(RequestHeader::TransferEncoding);
-
     // (RFC 9112 §6.3 #3) If both are set, it "ought" to be an error.
-    if (!content_length.empty() && !transfer_encoding.empty())
+    if (!headers.content_length.empty() && !headers.transfer_encoding.empty())
         throw BadRequest("content-length and transfer-encoding are both set");
 
-    if (!content_length.empty()) {
-        // RFC 9110 §8.6 says we MAY reject a comma-separated list,
-        // but RFC 9112 §6.3 #5 implies that it should be accepted.
-        // Both sources require all values to be the same.
-        auto values = split_header_values(content_length);
-        auto value = *values.begin();
-        for (auto iter = values.begin(); iter != values.end(); ++iter) {
-            if (*iter != value)
-                throw BadRequest("content-length values differ");
-        }
+    // We only accept zero-length content.
+    // We have to evaluate the body to check this.
 
-        bool is_valid = std::ranges::all_of(value, [](unsigned char c) {
-            return std::isdigit(c);
-        });
-        if (!is_valid)
-            throw BadRequest("content-length is invalid");
+    if (!headers.content_length.empty() && headers.content_length.value() > 0)
+        throw ContentTooLong();
 
-        if (value != "0")
-            throw ContentTooLong();
-    }
-
-    if (!transfer_encoding.empty()) {
-        std::string line = co_await read_line<RequestTooLong>(socket);
-        std::string_view last_encoding = "";
-        for (auto encoding : split_header_values(transfer_encoding))
-            last_encoding = encoding;
-
-        // (RFC 9112 §6.3 #4) If the last isn't "chunked", it's a bad request.
-        if (!equal_ignoring_case(last_encoding, "chunked"))
-            throw BadRequest("transfer-encoding must end with chunked");
-
+    if (headers.transfer_encoding.chunked()) {
         // (RFC 9112 §7.1) The chunk begins with its size.
         int length = 0;
+        std::string line = co_await read_line<RequestTooLong>(socket);
         auto end = line.data() + line.length();
         if (std::from_chars(line.data(), end, length).ec != std::errc{})
             throw BadRequest("chunked body format is invalid");

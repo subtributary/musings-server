@@ -1,8 +1,5 @@
 #pragma once
-
-/*
- * These are enums common to both requests and responses.
- */
+#include <string_view>
 
 namespace musings::http {
     enum class Code {
@@ -39,24 +36,6 @@ namespace musings::http {
             case Code::NotImplemented: return "Not Implemented";
             case Code::HTTPVersionNotSupported:
                 return "HTTP Version Not Supported";
-        }
-        return "";
-    }
-
-    enum class Method {
-        GET,
-        HEAD,
-    };
-
-    enum class Protocol {
-        HTTP_1_0,
-        HTTP_1_1,
-    };
-
-    constexpr std::string_view to_string(Protocol protocol) noexcept {
-        switch (protocol) {
-            case Protocol::HTTP_1_0: return "HTTP/1.0";
-            case Protocol::HTTP_1_1: return "HTTP/1.1";
         }
         return "";
     }

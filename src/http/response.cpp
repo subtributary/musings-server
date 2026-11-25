@@ -1,6 +1,5 @@
 #include "response.h"
 
-#include "common.h"
 #include "request.h"
 #include "socket-writer.h"
 
@@ -20,35 +19,43 @@ namespace {
 
 Response Response::for_request(const Request& request) {
     Response response;
-    response.protocol_ = request.protocol();
+    response.protocol = request.protocol;
     return response;
-}
-
-Response::Response() :
-    protocol_(Protocol::HTTP_1_0),
-    code_(Code::OK)
-{}
-
-void Response::header(ResponseHeader header, std::string value) {
-    if (value.empty())
-        headers_.erase(header);
-    else
-        headers_[header] = std::move(value);
 }
 
 asio::awaitable<void> Response::write(SocketWriter& socket) const {
     std::ostringstream out;
 
-    out << to_string(protocol_) << " "
-        << static_cast<int>(code_) << " "
-        << to_string(code_)
-        << EndLine;
-    for (const auto& [header, value] : headers_) {
-        std::string sanitized_value = sanitize_header_value(value);
-        out << to_string(header) << ": " << sanitized_value << EndLine;
-    }
+    write_start_line(out);
+
+    write_header(out, headers.allow);
+    write_header(out, headers.connection);
+    write_header(out, headers.content_length);
+    write_header(out, headers.content_type);
+    write_header(out, headers.location);
     out << EndLine;
-    out << body_;
+
+    write_body(out);
 
     co_await socket.write(out.view());
+}
+
+void Response::write_start_line(std::ostringstream& out) const {
+    out << to_string(protocol) << " "
+        << static_cast<int>(code) << " "
+        << to_string(code)
+        << EndLine;
+}
+
+void Response::write_header(
+    std::ostringstream& out,
+    const headers::Header& header) const
+{
+    if (header.empty())
+        return;
+    header.write(out);
+}
+
+void Response::write_body(std::ostringstream& out) const {
+    out << body_;
 }

@@ -49,7 +49,7 @@ TEST(ResponseTest, UsesCorrectCodePhrase) {
     // Test every response code that we support.
     {
         Response response;
-        response.code(Code::OK);
+        response.code = Code::OK;
 
         MockSocketWriter out;
         wait(response.write(out));
@@ -57,7 +57,7 @@ TEST(ResponseTest, UsesCorrectCodePhrase) {
     }
     {
         Response response;
-        response.code(Code::MovedPermanently);
+        response.code = Code::MovedPermanently;
 
         MockSocketWriter out;
         wait(response.write(out));
@@ -65,7 +65,7 @@ TEST(ResponseTest, UsesCorrectCodePhrase) {
     }
     {
         Response response;
-        response.code(Code::BadRequest);
+        response.code = Code::BadRequest;
 
         MockSocketWriter out;
         wait(response.write(out));
@@ -73,7 +73,7 @@ TEST(ResponseTest, UsesCorrectCodePhrase) {
     }
     {
         Response response;
-        response.code(Code::NotFound);
+        response.code = Code::NotFound;
 
         MockSocketWriter out;
         wait(response.write(out));
@@ -81,7 +81,7 @@ TEST(ResponseTest, UsesCorrectCodePhrase) {
     }
     {
         Response response;
-        response.code(Code::MethodNotAllowed);
+        response.code = Code::MethodNotAllowed;
 
         MockSocketWriter out;
         wait(response.write(out));
@@ -89,7 +89,7 @@ TEST(ResponseTest, UsesCorrectCodePhrase) {
     }
     {
         Response response;
-        response.code(Code::ContentTooLarge);
+        response.code = Code::ContentTooLarge;
 
         MockSocketWriter out;
         wait(response.write(out));
@@ -97,7 +97,7 @@ TEST(ResponseTest, UsesCorrectCodePhrase) {
     }
     {
         Response response;
-        response.code(Code::URITooLarge);
+        response.code = Code::URITooLarge;
 
         MockSocketWriter out;
         wait(response.write(out));
@@ -105,7 +105,7 @@ TEST(ResponseTest, UsesCorrectCodePhrase) {
     }
     {
         Response response;
-        response.code(Code::UnsupportedMediaType);
+        response.code = Code::UnsupportedMediaType;
 
         MockSocketWriter out;
         wait(response.write(out));
@@ -113,7 +113,7 @@ TEST(ResponseTest, UsesCorrectCodePhrase) {
     }
     {
         Response response;
-        response.code(Code::RequestHeaderFieldsTooLarge);
+        response.code = Code::RequestHeaderFieldsTooLarge;
 
         MockSocketWriter out;
         wait(response.write(out));
@@ -122,7 +122,7 @@ TEST(ResponseTest, UsesCorrectCodePhrase) {
     }
     {
         Response response;
-        response.code(Code::InternalServerError);
+        response.code = Code::InternalServerError;
 
         MockSocketWriter out;
         wait(response.write(out));
@@ -130,7 +130,7 @@ TEST(ResponseTest, UsesCorrectCodePhrase) {
     }
     {
         Response response;
-        response.code(Code::NotImplemented);
+        response.code = Code::NotImplemented;
 
         MockSocketWriter out;
         wait(response.write(out));
@@ -138,7 +138,7 @@ TEST(ResponseTest, UsesCorrectCodePhrase) {
     }
     {
         Response response;
-        response.code(Code::HTTPVersionNotSupported);
+        response.code = Code::HTTPVersionNotSupported;
 
         MockSocketWriter out;
         wait(response.write(out));
@@ -151,29 +151,34 @@ TEST(ResponseTest, UsesCorrectCodePhrase) {
 
 TEST(ResponseTest, SendsHeaders) {
     Response response;
-    response.header(ResponseHeader::Allow, "GET");
-    response.header(ResponseHeader::Connection, "close");
-    response.header(ResponseHeader::ContentType, "text/plain");
-    response.header(ResponseHeader::Location, "/");
+    response.headers.allow.enable();
+    response.headers.connection = headers::ConnectionHeader::Close;
+    response.headers.content_type = "text/plain";
+    response.headers.location = "/";
 
     MockSocketWriter out;
     wait(response.write(out));
 
     ASSERT_EQ(out.data(),
         "HTTP/1.0 200 OK\r\n"
-        "Allow: GET\r\n"
+        "Allow: GET, HEAD\r\n"
         "Connection: close\r\n"
         "Content-Type: text/plain\r\n"
         "Location: /\r\n"
         "\r\n");
 }
 
-TEST(ResponseTest, EmptyValueHeadersNotSent) {
+TEST(ResponseTest, ClearedHeadersNotSent) {
     Response response;
-    response.header(ResponseHeader::Allow, "GET");
+    response.headers.allow.enable();
+    response.headers.connection = headers::ConnectionHeader::Close;
+    response.headers.content_type = "text/plain";
+    response.headers.location = "/";
 
-    // Set it to an empty string to remove it.
-    response.header(ResponseHeader::Allow, "");
+    response.headers.allow.clear();
+    response.headers.connection.clear();
+    response.headers.content_type.clear();
+    response.headers.location.clear();
 
     MockSocketWriter out;
     wait(response.write(out));
@@ -190,5 +195,9 @@ TEST(ResponseTest, SendBody) {
     MockSocketWriter out;
     wait(response.write(out));
 
-    ASSERT_EQ(out.data(), "HTTP/1.0 200 OK\r\n\r\nhello");
+    ASSERT_EQ(out.data(),
+        "HTTP/1.0 200 OK\r\n"
+        "Content-Length: 5\r\n"
+        "\r\n"
+        "hello");
 }
