@@ -2,11 +2,11 @@
 #include "../middleware.h"
 
 namespace musings::http::middleware {
-    /// Ensures that the request is sane.
-    class Sanity : public Middleware {
+    /// Adds support for HTTP OPTIONS support.
+    ///
+    /// @note This is added automatically by `Server.use_required()`.
+    class Options : public Middleware {
     public:
         void handle(Response& response, const Request& request) override;
     };
 }
-
-// WIP

@@ -8,22 +8,30 @@ using namespace musings::http;
 namespace {
     /// HTTP line ending
     constexpr auto EndLine = "\r\n";
+}
 
-    std::string sanitize_header_value(std::string value) {
-        std::erase_if(value, [](char c) {
-            return c == '\r' || c == '\n';
-        });
-        return value;
+std::string_view ResponseCode::to_string() const noexcept {
+    switch (value_) {
+        case Ok: return "OK";
+        case MovedPermanently: return "Moved Permanently";
+        case BadRequest: return "Bad Request";
+        case NotFound: return "Not Found";
+        case MethodNotAllowed: return "Method Not Allowed";
+        case ContentTooLarge: return "Content Too Large";
+        case URITooLarge: return "URI Too Large";
+        case UnsupportedMediaType: return "Unsupported Media Type";
+        case RequestHeaderFieldsTooLarge:
+            return "Request Header Fields Too Large";
+        case InternalServerError: return "Internal Server Error";
+        case NotImplemented: return "Not Implemented";
+        case HTTPVersionNotSupported: return "HTTP Version Not Supported";
+        default:
+            throw std::logic_error("unexpected enum value");
     }
 }
 
-Response Response::for_request(const Request& request) {
-    Response response;
-    response.protocol = request.protocol;
-    return response;
-}
-
-asio::awaitable<void> Response::write(SocketWriter& socket) const {
+asio::awaitable<void> Response::write(SocketWriter& socket) const
+{
     std::ostringstream out;
 
     write_start_line(out);
@@ -42,8 +50,8 @@ asio::awaitable<void> Response::write(SocketWriter& socket) const {
 
 void Response::write_start_line(std::ostringstream& out) const {
     out << to_string(protocol) << " "
-        << static_cast<int>(code) << " "
-        << to_string(code)
+        << code.value() << " "
+        << code.to_string()
         << EndLine;
 }
 
@@ -57,5 +65,5 @@ void Response::write_header(
 }
 
 void Response::write_body(std::ostringstream& out) const {
-    out << body_;
+    out << body;
 }

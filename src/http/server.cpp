@@ -3,6 +3,7 @@
 #include <iostream>
 
 #include "exceptions.h"
+#include "middleware.h"
 #include "request.h"
 #include "response.h"
 #include "socket-reader.h"
@@ -16,6 +17,16 @@ Server::Server(int port) :
     acceptor_(context_, tcp::endpoint(tcp::v4(), port))
 {
     asio::co_spawn(context_, listen(), asio::detached);
+}
+
+Response Server::handle(const Request& request) const {
+    Response response;
+    response.protocol = request.protocol;
+
+    if (first_ != nullptr)
+        first_->handle(response, request);
+
+    return std::move(response);
 }
 
 void Server::run() {
@@ -36,7 +47,6 @@ void Server::use(Middleware* middleware) {
     last->next_ = middleware;
 }
 
-
 asio::awaitable<void> Server::listen() {
     while (true) {
         auto socket = co_await acceptor_.async_accept(asio::use_awaitable);
@@ -55,7 +65,17 @@ asio::awaitable<void> Server::session(asio::ip::tcp::socket socket) {
     std::optional<BadRequest> request_exception;
 
     try {
-        co_await session_loop(reader, writer);
+        while (true) {
+            auto request = co_await Request::read(reader);
+            if (!request.has_value())
+                break;
+
+            Response response = handle(request.value());
+            co_await response.write(writer);
+
+            if (!request.value().persistent() || response.closing())
+                break;
+        }
     } catch (const BadRequest& ex) {
         std::cerr << std::format("Request cannot be parsed: {}", ex.what());
         request_exception = ex;
@@ -78,22 +98,5 @@ asio::awaitable<void> Server::session(asio::ip::tcp::socket socket) {
     } catch (const std::exception& ex) {
         std::cerr << std::format("Unhandled exception in session shutdown: {}", ex.what());
         throw;
-    }
-}
-
-asio::awaitable<void> Server::session_loop(
-    AsioSocketReader& reader,
-    AsioSocketWriter& writer)
-{
-    while (true) {
-        auto request = co_await Request::read(reader);
-        if (!request.has_value())
-            break;
-
-        Response response = handle(request.value());
-        co_await response.write(writer);
-
-        if (!request.value().persistent() || response.closing())
-            break;
     }
 }

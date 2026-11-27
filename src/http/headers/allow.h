@@ -5,19 +5,22 @@
 #include "header.h"
 
 namespace musings::http::headers {
-    /// Allow header used for responses.
-    ///
-    /// The values are hard-coded to be what Musings supports.
     class AllowHeader : public Header {
-        bool empty_ = true;
+    public:
+        enum Value {
+            Get, Head, Options
+        };
+
+    private:
+        std::vector<Value> values_;
 
     public:
         void clear() noexcept override {
-            empty_ = true;
+            values_.clear();
         }
 
         bool empty() const noexcept override {
-            return empty_;
+            return values_.empty();
         }
 
         /// No operation.
@@ -28,15 +31,12 @@ namespace musings::http::headers {
             assert(false);
         }
 
-        void write(std::ostream& out) const noexcept override {
-            assert(!empty());
-            out << "Allow: GET, HEAD" << EndLine;
-        }
+        void write(std::ostream& out) const noexcept override;
 
-        /// Enable the header so that it will be sent.
-        /// This is the opposite of `clear`.
-        void enable() {
-            empty_ = false;
+        void add(Value value) noexcept;
+
+        const std::vector<Value>& values() const noexcept {
+            return values_;
         }
     };
 }

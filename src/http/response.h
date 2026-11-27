@@ -1,7 +1,6 @@
 #pragma once
 #include <string>
 #include <asio/awaitable.hpp>
-#include "code.h"
 #include "protocol.h"
 #include "headers/allow.h"
 #include "headers/connection.h"
@@ -14,40 +13,69 @@ namespace musings::http {
     enum class ResponseHeader;
     class SocketWriter;
 
+    struct ResponseCode {
+        enum Value {
+            Ok = 200,
+            MovedPermanently = 301,
+            BadRequest = 400,
+            NotFound = 404,
+            MethodNotAllowed = 405,
+            ContentTooLarge = 413,
+            URITooLarge = 414,
+            UnsupportedMediaType = 415,
+            RequestHeaderFieldsTooLarge = 431,
+            InternalServerError = 500,
+            NotImplemented = 501,
+            HTTPVersionNotSupported = 505
+        };
+
+    private:
+        Value value_ = Ok;
+
+    public:
+        ResponseCode() = default;
+
+        ResponseCode(Value value) : value_(value) {}
+
+        bool operator==(const Value& other) const noexcept {
+            return value_ == other;
+        }
+
+        bool error() const noexcept {
+            return static_cast<int>(value_) < 200
+                || static_cast<int>(value_) >= 400;
+        }
+
+        bool redirect() const noexcept {
+            return static_cast<int>(value_) >= 300
+                || static_cast<int>(value_) < 400;
+        }
+
+        std::string_view to_string() const noexcept;
+
+        int value() const noexcept {
+            return value_;
+        }
+    };
+
     struct ResponseHeaders {
         headers::AllowHeader allow;
         headers::ConnectionHeader connection;
+        headers::ContentLengthHeader content_length;
         headers::ContentTypeHeader content_type;
         headers::LocationHeader location;
-
-    private:
-        friend class Response;
-
-        /// @note This is set internally by `Response`.
-        headers::ContentLengthHeader content_length;
     };
 
     class Response {
         bool closing_ = false;
-        std::string body_;
+
     public:
         Protocol protocol = Protocol::HTTP_1_0;
-        Code code = Code::OK;
+        ResponseCode code;
         ResponseHeaders headers;
+        std::string body;
 
-        // Creates a response compatible with a request.
-        static Response for_request(const Request& request);
-
-        /// Creates a response using HTTP/1.0.
-        Response() = default;
-
-        /// Set the body of the response.
-        void body(std::string_view body) noexcept {
-            body_ = body;
-            headers.content_length = body.size();
-        }
-
-        /// Closes the connection after the response is sent.
+        /// Close the connection after the response is sent.
         void close() { closing_ = true; }
 
         /// Whether the connection will be closed after the response is sent.

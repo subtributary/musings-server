@@ -1,16 +1,13 @@
 #pragma once
 #include <asio.hpp>
 #include <string>
-#include "method.h"
 #include "headers/accept-language.h"
 #include "headers/connection.h"
 #include "headers/content-length.h"
 #include "headers/transfer-encoding.h"
 
 namespace musings::http {
-    enum class Method;
     enum class Protocol;
-    enum class RequestHeader;
     class SocketReader;
 
     struct RequestHeaders {
@@ -20,12 +17,17 @@ namespace musings::http {
         headers::TransferEncodingHeader transfer_encoding;
     };
 
-    struct Request {
+    enum class RequestMethod {
+        Get, Head, Options,
+    };
+
+    class Request {
+    public:
         static constexpr int max_header_count = 64;
         static constexpr int max_line_size = 8192;
         static constexpr int max_target_size = 8000;
 
-        Method method;
+        RequestMethod method;
         std::string target;
         Protocol protocol;
         RequestHeaders headers;

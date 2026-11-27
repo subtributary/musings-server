@@ -1,9 +1,8 @@
 #pragma once
+#include "request.h"
+#include "response.h"
 
 namespace musings::http {
-    class Request;
-    class Response;
-
     /// Base class for server middleware.
     class Middleware {
         friend class Server;

@@ -1,39 +1,42 @@
 # Musings HTTP Library
 
 The HTTP library implements as much of the HTTP protocol that is needed by Musings.
-It wraps the Asio library and presents a more targeted interface.
+
+This library is not intended for use outside musings-server.
 
 ## Using the library
 
-Create a derived class from `Server` and override the `handle` method.
+Create a `Server` then add the desired middleware.
 To enter the listening loop, call `run()` on the server object.
 It will continue indefinitely.
 
-Unparsable requests are handled for you by the HTTP library.
-If a request can be parsed, it is sent to your request handler.
-You should parse those requests and return appropriate responses.
-
-### Warnings
-
-* Request headers formats are not validated.
-* Target URIs are not validated.
+Some basic middlewares are included.
+Call `Server.use_required()` first to add the required basic middlewares,
+then add any additional middlewares that may be desired.
 
 ### Example
 
 ```c++
-#include "response.h"
-#include "server.h"
+#include "http/middleware.h";
+#include "http/request.h";
+#include "http/response.h";
+#include "http/server.h";
 
-class MyServer : public Server {
-protected:
-    MyServer(int port) : Server(port) {}
-    Response handle(const Request& request) override {
-        return Response::for_request(request);
+using namespace http;
+
+struct MyMiddleware : Middleware {
+    void handle(Response& response, const Request request) override {
+        // Your middleware code goes here.
     }
 };
 
 int main() {
+    MyMiddleware middleware;
+    
     MyServer server(8080);
+    server.use_required();
+    server.use(&middleware);
+    
     server.run();
 }
 ```

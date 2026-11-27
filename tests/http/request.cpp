@@ -103,13 +103,19 @@ TEST(RequestTest, ParsesMethod) {
         MockSocketReader in("GET / HTTP/1.0\r\n\r\n");
         auto request = wait(Request::read(in));
         ASSERT_TRUE(request.has_value());
-        EXPECT_EQ(request.value().method, Method::GET);
+        EXPECT_EQ(request.value().method, RequestMethod::Get);
     }
     {
         MockSocketReader in("HEAD / HTTP/1.0\r\n\r\n");
         auto request = wait(Request::read(in));
         ASSERT_TRUE(request.has_value());
-        EXPECT_EQ(request.value().method, Method::HEAD);
+        EXPECT_EQ(request.value().method, RequestMethod::Head);
+    }
+    {
+        MockSocketReader in("OPTIONS * HTTP/1.0\r\n\r\n");
+        auto request = wait(Request::read(in));
+        ASSERT_TRUE(request.has_value());
+        EXPECT_EQ(request.value().method, RequestMethod::Options);
     }
 }
 

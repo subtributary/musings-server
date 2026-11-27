@@ -66,9 +66,11 @@ asio::awaitable<void> Request::read_start_line(SocketReader& socket) {
 
     std::string method_string = matches[1].str();
     if (equal_ignoring_case(method_string, "GET"))
-        method = Method::GET;
+        method = RequestMethod::Get;
     else if (equal_ignoring_case(method_string, "HEAD"))
-        method = Method::HEAD;
+        method = RequestMethod::Head;
+    else if (equal_ignoring_case(method_string, "OPTIONS"))
+        method = RequestMethod::Options;
     else
         throw MethodNotSupported();
 
