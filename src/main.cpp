@@ -1,3 +1,4 @@
+#include <format>
 #include <fstream>
 #include <iostream>
 
@@ -33,12 +34,19 @@ int main(int argc, char** argv) {
         return EXIT_FAILURE;
     }
 
-    std::clog << "Finished loading configuration." << std::endl;
+    std::clog << "Finished loading configuration:" << std::endl;
+    std::clog << " - server address: " << config.bind_address << std::endl;
+    std::clog << " - server port:    " << config.bind_port << std::endl;
+    std::clog << " - content path:   " << config.content_path << std::endl;
+    std::clog << " - theme path:     " << config.theme_path << std::endl;
 
     std::clog << "Loading dependencies..." << std::endl;
     std::clog << "Finished loading dependencies." << std::endl;
 
-    std::clog << "Starting server..." << std::endl;
+    std::clog << "Building server..." << std::endl;
     musings::http::Server server{config.bind_address, config.bind_port};
+    std::clog << "Finished building server." << std::endl;
+
+    std::clog << "Starting server." << std::endl;
     server.run();
 }
