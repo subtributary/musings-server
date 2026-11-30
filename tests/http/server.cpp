@@ -16,7 +16,7 @@ namespace {
 
 TEST(ServerTest, ResponseUsesSameProtocolAsRequest) {
     {
-        Server server{0};
+        Server server{"::1", 0};
 
         Request request;
         request.protocol = Protocol::HTTP_1_0;
@@ -25,7 +25,7 @@ TEST(ServerTest, ResponseUsesSameProtocolAsRequest) {
         EXPECT_EQ(response.protocol, Protocol::HTTP_1_0);
     }
     {
-        Server server{0};
+        Server server{"::1", 0};
 
         Request request;
         request.protocol = Protocol::HTTP_1_1;
@@ -36,7 +36,7 @@ TEST(ServerTest, ResponseUsesSameProtocolAsRequest) {
 }
 
 TEST(ServerTest, CallsMiddleware) {
-    Server server{0};
+        Server server{"::1", 0};
     SentinelMiddleware sentinel;
     server.use(&sentinel);
 

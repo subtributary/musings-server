@@ -13,8 +13,8 @@ using namespace musings::http;
 using namespace musings::shared;
 using tcp = asio::ip::tcp;
 
-Server::Server(int port) :
-    acceptor_(context_, tcp::endpoint(tcp::v4(), port))
+Server::Server(std::string_view address, int port) :
+    acceptor_(context_, tcp::endpoint(asio::ip::make_address(address), port))
 {
     asio::co_spawn(context_, listen(), asio::detached);
 }

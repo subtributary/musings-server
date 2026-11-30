@@ -1,4 +1,5 @@
 #pragma once
+#include <cstdint>
 #include <cxxopts.hpp>
 #include <string>
 #include <vector>

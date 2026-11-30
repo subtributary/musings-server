@@ -38,7 +38,7 @@ TEST(HeadTests, WhenNotOptionsRequest) {
     request.method = RequestMethod::Get;
     request.target = "/";
 
-    Server server{0};
+    Server server{"::1", 0};
     Options middleware; server.use(&middleware);
     MockOkMiddleware mock; server.use(&mock);
     Response response = server.handle(request);
@@ -53,7 +53,7 @@ TEST(HeadTests, WhenWildcardTarget) {
     request.method = RequestMethod::Options;
     request.target = "*";
 
-    Server server{0};
+    Server server{"::1", 0};
     Options middleware; server.use(&middleware);
     MockOkMiddleware mock; server.use(&mock);
     Response response = server.handle(request);
@@ -71,7 +71,7 @@ TEST(HeadTests, WhenRouteTarget) {
     request.method = RequestMethod::Options;
     request.target = "/";
 
-    Server server{0};
+    Server server{"::1", 0};
     Options middleware; server.use(&middleware);
     MockOkMiddleware mock; server.use(&mock);
     Response response = server.handle(request);
@@ -89,7 +89,7 @@ TEST(HeadTests, WhenRedirectResponse) {
     request.method = RequestMethod::Options;
     request.target = "/PATH";
 
-    Server server{0};
+    Server server{"::1", 0};
     Options middleware; server.use(&middleware);
     MockMovedMiddleware mock; server.use(&mock);
     Response response = server.handle(request);
@@ -104,7 +104,7 @@ TEST(HeadTests, WhenErrorResponse) {
     request.method = RequestMethod::Options;
     request.target = "/PATH";
 
-    Server server{0};
+    Server server{"::1", 0};
     Options middleware; server.use(&middleware);
     MockNotFoundMiddleware mock; server.use(&mock);
     Response response = server.handle(request);

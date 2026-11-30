@@ -25,11 +25,11 @@ namespace musings::http {
     class Server {
         asio::io_context context_;
         asio::ip::tcp::acceptor acceptor_;
-        Middleware* first_;
-        RequiredMiddleware required;
+        Middleware* first_ = nullptr;
+        RequiredMiddleware required = {};
 
     public:
-        explicit Server(int port);
+        Server(std::string_view address, int port);
         virtual ~Server() = default;
 
         /// Handle a request directly.

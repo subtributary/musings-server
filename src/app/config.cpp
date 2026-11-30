@@ -68,9 +68,8 @@ void Config::loadFromArgs(int argc, char **argv) {
 void Config::loadFromConfig(std::istream &in) {
     auto json = nlohmann::json::parse(in);
 
-    if (auto locales = json.find("locales"); locales != json.end()) {
+    if (auto locales = json.find("locales"); locales != json.end())
         _locales = locales->get<std::vector<std::string>>();
-    }
 }
 
 void Config::print_help(std::ostream& out) const {
