@@ -16,6 +16,9 @@ namespace musings {
         std::filesystem::path theme_path = default_theme_path;
         bool wants_help = false;
 
+        /// Loads config from all sources.
+        void load(int argc, char** argv);
+
         void load_from_args(int argc, char** argv);
 
         void load_from_config(std::istream& in);

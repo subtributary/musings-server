@@ -13,49 +13,19 @@ namespace musings::http {
     enum class ResponseHeader;
     class SocketWriter;
 
-    struct ResponseCode {
-        enum Value {
-            Ok = 200,
-            MovedPermanently = 301,
-            BadRequest = 400,
-            NotFound = 404,
-            MethodNotAllowed = 405,
-            ContentTooLarge = 413,
-            URITooLarge = 414,
-            UnsupportedMediaType = 415,
-            RequestHeaderFieldsTooLarge = 431,
-            InternalServerError = 500,
-            NotImplemented = 501,
-            HTTPVersionNotSupported = 505
-        };
-
-    private:
-        Value value_ = Ok;
-
-    public:
-        ResponseCode() = default;
-
-        ResponseCode(Value value) : value_(value) {}
-
-        bool operator==(const Value& other) const noexcept {
-            return value_ == other;
-        }
-
-        bool error() const noexcept {
-            return static_cast<int>(value_) < 200
-                || static_cast<int>(value_) >= 400;
-        }
-
-        bool redirect() const noexcept {
-            return static_cast<int>(value_) >= 300
-                || static_cast<int>(value_) < 400;
-        }
-
-        std::string_view to_string() const noexcept;
-
-        int value() const noexcept {
-            return value_;
-        }
+    enum class ResponseCode {
+        Ok = 200,
+        MovedPermanently = 301,
+        BadRequest = 400,
+        NotFound = 404,
+        MethodNotAllowed = 405,
+        ContentTooLarge = 413,
+        URITooLarge = 414,
+        UnsupportedMediaType = 415,
+        RequestHeaderFieldsTooLarge = 431,
+        InternalServerError = 500,
+        NotImplemented = 501,
+        HTTPVersionNotSupported = 505,
     };
 
     struct ResponseHeaders {
@@ -71,7 +41,7 @@ namespace musings::http {
 
     public:
         Protocol protocol = Protocol::HTTP_1_0;
-        ResponseCode code;
+        ResponseCode code = ResponseCode::Ok;
         ResponseHeaders headers;
         std::string body;
 

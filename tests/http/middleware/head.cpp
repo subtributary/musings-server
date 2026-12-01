@@ -6,7 +6,7 @@
 using namespace musings::http;
 using namespace musings::http::middleware;
 
-TEST(HeadTests, WhenNotHeadRequest) {
+TEST(HeadTest, WhenNotHeadRequest) {
     Request request;
     Response response;
     response.body = "test";
@@ -19,8 +19,9 @@ TEST(HeadTests, WhenNotHeadRequest) {
     EXPECT_FALSE(response.body.empty());
 }
 
-TEST(HeadTests, WhenHeadRequest) {
+TEST(HeadTest, WhenHeadRequest) {
     Request request;
+    request.method = RequestMethod::Head;
     Response response;
     response.body = "test";
     response.headers.content_length = 4;

@@ -2,6 +2,12 @@
 
 using namespace musings::http::middleware;
 
+namespace {
+    constexpr bool is_ok(musings::http::ResponseCode code) noexcept {
+        return static_cast<int>(code) >= 200 && static_cast<int>(code) < 300;
+    }
+}
+
 void Options::handle(Response& response, const Request& request) {
     if (request.method != RequestMethod::Options) {
         next(response, request);
@@ -11,7 +17,7 @@ void Options::handle(Response& response, const Request& request) {
     if (request.target != "*") {
         // Call lower middleware to check for errors at the route.
         next(response, request);
-        if (response.code.error())
+        if (!is_ok(response.code))
             return;
 
         // Reset everything lower middleware might have changed.

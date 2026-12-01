@@ -6,7 +6,7 @@ namespace musings::http {
     /// Base class for server middleware.
     class Middleware {
         friend class Server;
-        Middleware* next_;
+        std::unique_ptr<Middleware> next_;
 
     public:
         virtual ~Middleware() = default;

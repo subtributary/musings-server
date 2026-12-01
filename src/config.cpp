@@ -45,12 +45,35 @@ namespace {
     }
 }
 
+void Config::load(int argc, char** argv) {
+    try {
+        load_from_args(argc, argv);
+    } catch (const std::exception &ex) {
+        std::cerr << "Error parsings arguments: " << ex.what() << std::endl;
+        std::cerr << "Use --help to view options." << std::endl;
+        throw;
+    }
+
+    if (wants_help)
+        return;
+
+    try {
+        auto path = content_path / "_config.json";
+        std::ifstream file(path);
+        load_from_config(file);
+    } catch (const std::exception &ex) {
+        std::cerr << "Error parsing config file: " << ex.what() << std::endl;
+        throw;
+    }
+}
+
 void Config::load_from_args(int argc, char** argv) {
     auto args = create_options().parse(argc, argv);
     bind_address = args["address"].as<std::string>();
     bind_port = args["port"].as<int>();
     content_path = args["content"].as<std::string>();
     theme_path = args["theme"].as<std::string>();
+    wants_help = args["help"].count();
 }
 
 void Config::load_from_config(std::istream& in) {

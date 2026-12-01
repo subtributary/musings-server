@@ -8,7 +8,7 @@ using namespace musings::http;
 using namespace musings::http::headers;
 using namespace musings::http::middleware;
 
-TEST(ConnectionTests, WhenRequestIsHttp10) {
+TEST(ConnectionTest, WhenRequestIsHttp10) {
     Request request;
     request.protocol = Protocol::HTTP_1_0;
     Response response;
@@ -19,7 +19,7 @@ TEST(ConnectionTests, WhenRequestIsHttp10) {
     EXPECT_EQ(response.headers.connection, ConnectionHeader::Close);
 }
 
-TEST(ConnectionTests, WhenRequestIsHttp11) {
+TEST(ConnectionTest, WhenRequestIsHttp11) {
     Request request;
     request.protocol = Protocol::HTTP_1_1;
     Response response;
@@ -30,7 +30,7 @@ TEST(ConnectionTests, WhenRequestIsHttp11) {
     EXPECT_EQ(response.headers.connection, ConnectionHeader::KeepAlive);
 }
 
-TEST(ConnectionTests, WhenRequestHasConnectionClose) {
+TEST(ConnectionTest, WhenRequestHasConnectionClose) {
     Request request;
     request.protocol = Protocol::HTTP_1_1;
     request.headers.connection = ConnectionHeader::Close;
@@ -42,7 +42,7 @@ TEST(ConnectionTests, WhenRequestHasConnectionClose) {
     EXPECT_EQ(response.headers.connection, ConnectionHeader::Close);
 }
 
-TEST(ConnectionTests, WhenResponseClosing) {
+TEST(ConnectionTest, WhenResponseClosing) {
     Request request;
     request.protocol = Protocol::HTTP_1_1;
     Response response;

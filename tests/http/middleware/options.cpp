@@ -12,52 +12,54 @@ namespace {
     struct MockOkMiddleware : Middleware {
         void handle(Response& response, const Request& request) override {
             response.code = ResponseCode::Ok;
-            response.headers.content_length = response.body.length();
             response.body = "test";
+            response.headers.content_length = response.body.length();
         }
     };
     struct MockMovedMiddleware : Middleware {
         void handle(Response& response, const Request& request) override {
             response.code = ResponseCode::MovedPermanently;
+            response.body = "moved to elsewhere";
             response.headers.content_length = response.body.length();
             response.headers.location = "/new-location";
-            response.body = "moved to elsewhere";
         }
     };
     struct MockNotFoundMiddleware : Middleware {
         void handle(Response& response, const Request& request) override {
             response.code = ResponseCode::NotFound;
-            response.headers.content_length = response.body.length();
             response.body = "not found";
+            response.headers.content_length = response.body.length();
         }
     };
 }
 
-TEST(HeadTests, WhenNotOptionsRequest) {
+TEST(OptionsTest, WhenNotOptionsRequest) {
     Request request;
     request.method = RequestMethod::Get;
     request.target = "/";
 
     Server server{"::1", 0};
-    Options middleware; server.use(&middleware);
-    MockOkMiddleware mock; server.use(&mock);
+    server.use<Options>();
+    server.use<MockOkMiddleware>();
     Response response = server.handle(request);
 
+    EXPECT_EQ(response.code, ResponseCode::Ok);
     EXPECT_TRUE(response.headers.allow.empty());
     EXPECT_EQ(response.headers.content_length.value(), 4);
     EXPECT_FALSE(response.body.empty());
 }
 
-TEST(HeadTests, WhenWildcardTarget) {
+TEST(OptionsTest, WhenWildcardTarget) {
     Request request;
     request.method = RequestMethod::Options;
     request.target = "*";
 
     Server server{"::1", 0};
-    Options middleware; server.use(&middleware);
-    MockOkMiddleware mock; server.use(&mock);
+    server.use<Options>();
+    server.use<MockNotFoundMiddleware>();
     Response response = server.handle(request);
 
+    EXPECT_EQ(response.code, ResponseCode::Ok);
     EXPECT_THAT(response.headers.allow.values(), testing::ElementsAre(
         AllowHeader::Get,
         AllowHeader::Head,
@@ -66,16 +68,17 @@ TEST(HeadTests, WhenWildcardTarget) {
     EXPECT_TRUE(response.body.empty());
 }
 
-TEST(HeadTests, WhenRouteTarget) {
+TEST(OptionsTest, WhenRouteTarget) {
     Request request;
     request.method = RequestMethod::Options;
     request.target = "/";
 
     Server server{"::1", 0};
-    Options middleware; server.use(&middleware);
-    MockOkMiddleware mock; server.use(&mock);
+    server.use<Options>();
+    server.use<MockOkMiddleware>();
     Response response = server.handle(request);
 
+    EXPECT_EQ(response.code, ResponseCode::Ok);
     EXPECT_THAT(response.headers.allow.values(), testing::ElementsAre(
         AllowHeader::Get,
         AllowHeader::Head,
@@ -84,32 +87,33 @@ TEST(HeadTests, WhenRouteTarget) {
     EXPECT_TRUE(response.body.empty());
 }
 
-TEST(HeadTests, WhenRedirectResponse) {
+TEST(OptionsTest, WhenRedirectResponse) {
     Request request;
     request.method = RequestMethod::Options;
     request.target = "/PATH";
 
     Server server{"::1", 0};
-    Options middleware; server.use(&middleware);
-    MockMovedMiddleware mock; server.use(&mock);
+    server.use<Options>();
+    server.use<MockMovedMiddleware>();
     Response response = server.handle(request);
 
     EXPECT_EQ(response.code, ResponseCode::MovedPermanently);
     EXPECT_TRUE(response.headers.allow.empty());
     EXPECT_FALSE(response.headers.location.empty());
+    EXPECT_FALSE(response.body.empty());
 }
 
-TEST(HeadTests, WhenErrorResponse) {
+TEST(OptionsTest, WhenErrorResponse) {
     Request request;
     request.method = RequestMethod::Options;
     request.target = "/PATH";
 
     Server server{"::1", 0};
-    Options middleware; server.use(&middleware);
-    MockNotFoundMiddleware mock; server.use(&mock);
+    server.use<Options>();
+    server.use<MockNotFoundMiddleware>();
     Response response = server.handle(request);
 
-    EXPECT_EQ(response.code, ResponseCode::MovedPermanently);
+    EXPECT_EQ(response.code, ResponseCode::NotFound);
     EXPECT_TRUE(response.headers.allow.empty());
-    EXPECT_FALSE(response.headers.location.empty());
+    EXPECT_FALSE(response.body.empty());
 }

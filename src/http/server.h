@@ -16,17 +16,10 @@ namespace musings::http {
     class Request;
     class Response;
 
-    struct RequiredMiddleware {
-        middleware::Connection connection;
-        middleware::Head head;
-        middleware::Options options;
-    };
-
     class Server {
         asio::io_context context_;
         asio::ip::tcp::acceptor acceptor_;
-        Middleware* first_ = nullptr;
-        RequiredMiddleware required = {};
+        std::unique_ptr<Middleware> first_ = nullptr;
 
     public:
         Server(std::string_view address, int port);
@@ -43,20 +36,32 @@ namespace musings::http {
         void run();
 
         /// Add middleware to the server.
-        void use(Middleware* middleware);
+        ///
+        /// A pointer to the middleware is returned.
+        /// It is owned by the server and should not be deleted.
+        /// It is valid until the server goes out of scope.
+        template <typename T, typename... Args>
+        requires std::constructible_from<T, Args...>
+            && std::derived_from<T, Middleware>
+        T* use(Args&&... args) {
+            auto ptr = new T(std::forward<Args>(args)...);
+            use(std::unique_ptr<T>(ptr));
+            return ptr;
+        }
 
         /// Add required middleware to the server:
         /// - Connection
         /// - Head
         /// - Options
         void use_required() {
-            use(&required.connection);
-            use(&required.head);
-            use(&required.options);
+            use<middleware::Connection>();
+            use<middleware::Head>();
+            use<middleware::Options>();
         }
 
     private:
         asio::awaitable<void> listen();
         asio::awaitable<void> session(asio::ip::tcp::socket socket);
+        void use(std::unique_ptr<Middleware>&& middleware);
     };
 }

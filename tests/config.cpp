@@ -25,7 +25,7 @@ namespace {
                 if (*dest == ' ') {
                     *dest = '\0';
                     args_.push_back(start);
-                    start = dest;
+                    start = dest + 1;
                 }
                 ++dest, ++src;
             }

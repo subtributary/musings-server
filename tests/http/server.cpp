@@ -36,12 +36,11 @@ TEST(ServerTest, ResponseUsesSameProtocolAsRequest) {
 }
 
 TEST(ServerTest, CallsMiddleware) {
-        Server server{"::1", 0};
-    SentinelMiddleware sentinel;
-    server.use(&sentinel);
+    Server server{"::1", 0};
+    auto sentinel = server.use<SentinelMiddleware>();
 
     Request request;
     auto _ = server.handle(request);
 
-    EXPECT_TRUE(sentinel.called);
+    EXPECT_TRUE(sentinel->called);
 }
