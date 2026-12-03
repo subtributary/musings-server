@@ -60,15 +60,6 @@ void Request::parse_method(std::string_view raw) {
         throw MethodNotSupported();
 }
 
-void Request::parse_protocol(std::string_view raw) {
-    if (equal_ignoring_case(raw, "http/1.0"))
-        protocol = Protocol::HTTP_1_0;
-    else if (equal_ignoring_case(raw, "http/1.1"))
-        protocol = Protocol::HTTP_1_1;
-    else
-        throw UnsupportedProtocol();
-}
-
 void Request::parse_target(std::string_view raw) {
     if (raw.length() > max_target_size)
         throw TargetTooLong();
@@ -84,6 +75,15 @@ void Request::parse_target(std::string_view raw) {
         throw BadRequest("target lacks a slash prefix");
 
     target = *std::move(parsed);
+}
+
+void Request::parse_protocol(std::string_view raw) {
+    if (equal_ignoring_case(raw, "http/1.0"))
+        protocol = Protocol::HTTP_1_0;
+    else if (equal_ignoring_case(raw, "http/1.1"))
+        protocol = Protocol::HTTP_1_1;
+    else
+        throw UnsupportedProtocol();
 }
 
 asio::awaitable<void> Request::read_start_line(SocketReader& socket) {

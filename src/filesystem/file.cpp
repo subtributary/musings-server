@@ -4,8 +4,8 @@
 
 using namespace musings::filesystem;
 
-File::File(const FileSystem& fs, const std::filesystem::path& path) :
-    fs_(fs), path_(path)
+File::File(std::shared_ptr<const FileSystem> fs, std::filesystem::path path) :
+    fs_(std::move(fs)), path_(std::move(path))
 {}
 
 std::string_view File::mime_type() const {
@@ -17,7 +17,7 @@ std::string File::read() const {
     // Assume file existence has already been verified.
     // However, consider TOCTOU and throw an exception if file operations fail.
 
-    std::uintmax_t size = fs_.file_size(path_);
+    std::uintmax_t size = fs_->file_size(path_);
     if (size > max_size)
         throw std::runtime_error("file is too large: " + path_.string());
 
@@ -33,5 +33,5 @@ std::string File::read() const {
 }
 
 std::uintmax_t File::size() const {
-    return fs_.file_size(path_);
+    return fs_->file_size(path_);
 }

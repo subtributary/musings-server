@@ -11,8 +11,9 @@ TEST(FileTest, InfersMimeType) {
 }
 
 TEST(FileTest, FileIsTooLarge) {
-    MockFileSystem fs;
-    fs.file_size(File::max_size + 1);
+    auto fs = std::make_shared<MockFileSystem>();
+    fs->is_regular_file(true);
+    fs->file_size(File::max_size + 1);
 
     File file(fs, "/path");
 

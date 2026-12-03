@@ -37,7 +37,8 @@ namespace {
 }
 
 std::optional<Uri> Uri::parse(std::string_view raw) {
-    if (raw.find_first_of("\0\\") != std::string_view::npos)
+    using namespace std::string_view_literals;
+    if (raw.find_first_of("\0\\"sv) != std::string_view::npos)
         return std::nullopt;
 
     Uri result;

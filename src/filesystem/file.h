@@ -2,21 +2,24 @@
 #include <filesystem>
 #include <string>
 #include <string_view>
+#include <utility>
 
 #include "filesystem.h"
 
 namespace musings::filesystem {
     /// An existing file on the file system.
     class File {
-        FileSystem fs_;
+        std::shared_ptr<const FileSystem> fs_;
         std::filesystem::path path_;
 
     public:
         /// File size limit to prevent resource exhaustion.
         /// Files larger than this should be served by another program.
         static constexpr int max_size = 1 << 6;
+        static_assert(std::in_range<std::string::size_type>(max_size));
+        static_assert(std::in_range<std::streamsize>(max_size));
 
-        File(const FileSystem& fs, const std::filesystem::path& path);
+        File(std::shared_ptr<const FileSystem> fs, std::filesystem::path path);
 
         const std::filesystem::path& path() const {
             return path_;
@@ -26,6 +29,7 @@ namespace musings::filesystem {
 
         std::string read() const;
 
+        /// @warning The size can change between reads.
         std::uintmax_t size() const;
     };
 }
