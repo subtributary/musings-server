@@ -40,7 +40,7 @@ namespace musings::http {
         /// A pointer to the middleware is returned.
         /// It is owned by the server and should not be deleted.
         /// It is valid until the server goes out of scope.
-        template <typename T, typename... Args>
+        template<typename T, typename... Args>
         requires std::constructible_from<T, Args...>
             && std::derived_from<T, Middleware>
         T* use(Args&&... args) {
@@ -62,6 +62,6 @@ namespace musings::http {
     private:
         asio::awaitable<void> listen();
         asio::awaitable<void> session(asio::ip::tcp::socket socket);
-        void use(std::unique_ptr<Middleware>&& middleware);
+        void use(std::unique_ptr<Middleware> middleware);
     };
 }

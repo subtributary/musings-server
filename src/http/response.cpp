@@ -9,7 +9,7 @@ namespace {
     /// HTTP line ending
     constexpr auto EndLine = "\r\n";
 
-    constexpr std::string_view to_string(Protocol protocol) noexcept {
+    constexpr std::string_view to_string(Protocol protocol) {
         switch (protocol) {
             case Protocol::HTTP_1_0: return "HTTP/1.0";
             case Protocol::HTTP_1_1: return "HTTP/1.1";
@@ -17,7 +17,7 @@ namespace {
         }
     }
 
-    constexpr std::string_view to_string(ResponseCode code) noexcept {
+    constexpr std::string_view to_string(ResponseCode code) {
         switch (code) {
             case ResponseCode::Ok: return "OK";
             case ResponseCode::MovedPermanently: return "Moved Permanently";

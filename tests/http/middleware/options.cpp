@@ -36,7 +36,7 @@ namespace {
 TEST(OptionsTest, WhenNotOptionsRequest) {
     Request request;
     request.method = RequestMethod::Get;
-    request.target = "/";
+    auto uri = Uri::parse("/");
 
     Server server{"::1", 0};
     server.use<Options>();
@@ -52,7 +52,7 @@ TEST(OptionsTest, WhenNotOptionsRequest) {
 TEST(OptionsTest, WhenWildcardTarget) {
     Request request;
     request.method = RequestMethod::Options;
-    request.target = "*";
+    request.target = Uri("*");
 
     Server server{"::1", 0};
     server.use<Options>();
@@ -71,7 +71,7 @@ TEST(OptionsTest, WhenWildcardTarget) {
 TEST(OptionsTest, WhenRouteTarget) {
     Request request;
     request.method = RequestMethod::Options;
-    request.target = "/";
+    request.target = Uri("/");
 
     Server server{"::1", 0};
     server.use<Options>();
@@ -90,7 +90,7 @@ TEST(OptionsTest, WhenRouteTarget) {
 TEST(OptionsTest, WhenRedirectResponse) {
     Request request;
     request.method = RequestMethod::Options;
-    request.target = "/PATH";
+    request.target = Uri("/PATH");
 
     Server server{"::1", 0};
     server.use<Options>();
@@ -106,7 +106,7 @@ TEST(OptionsTest, WhenRedirectResponse) {
 TEST(OptionsTest, WhenErrorResponse) {
     Request request;
     request.method = RequestMethod::Options;
-    request.target = "/PATH";
+    request.target = Uri("/PATH");
 
     Server server{"::1", 0};
     server.use<Options>();

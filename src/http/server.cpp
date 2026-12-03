@@ -87,7 +87,7 @@ asio::awaitable<void> Server::session(asio::ip::tcp::socket socket) {
     }
 }
 
-void Server::use(std::unique_ptr<Middleware>&& middleware) {
+void Server::use(std::unique_ptr<Middleware> middleware) {
     if (first_ == nullptr) {
         first_ = std::move(middleware);
         return;

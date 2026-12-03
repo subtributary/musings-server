@@ -46,10 +46,10 @@ namespace musings::http {
         std::string body;
 
         /// Close the connection after the response is sent.
-        void close() { closing_ = true; }
+        void close() noexcept { closing_ = true; }
 
         /// Whether the connection will be closed after the response is sent.
-        bool closing() const { return closing_; }
+        bool closing() const noexcept { return closing_; }
 
         asio::awaitable<void> write(SocketWriter& socket) const;
 

@@ -4,7 +4,8 @@
 
 #include "config.h"
 #include "http/server.h"
-#include "routes/static_files.h"
+#include "web/router.h"
+#include "web/static-files.h"
 
 using namespace musings;
 
@@ -31,8 +32,9 @@ int main(int argc, char** argv) {
 
     std::clog << "Building server..." << std::endl;
     http::Server server(config.bind_address, config.bind_port);
-    server.use<routes::StaticFiles>("/_", config.theme_path);
-    server.use<routes::StaticFiles>("/", config.content_path);
+    server.use<web::Router>()
+        ->add<routes::StaticFiles>("/_", config.theme_path)
+        ->add<routes::StaticFiles>("/", config.content_path);
     std::clog << "Finished building server." << std::endl;
 
     std::clog << "Starting server." << std::endl;

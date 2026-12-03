@@ -49,6 +49,43 @@ bool Request::persistent() const {
     }
 }
 
+void Request::parse_method(std::string_view raw) {
+    if (equal_ignoring_case(raw, "GET"))
+        method = RequestMethod::Get;
+    else if (equal_ignoring_case(raw, "HEAD"))
+        method = RequestMethod::Head;
+    else if (equal_ignoring_case(raw, "OPTIONS"))
+        method = RequestMethod::Options;
+    else
+        throw MethodNotSupported();
+}
+
+void Request::parse_protocol(std::string_view raw) {
+    if (equal_ignoring_case(raw, "http/1.0"))
+        protocol = Protocol::HTTP_1_0;
+    else if (equal_ignoring_case(raw, "http/1.1"))
+        protocol = Protocol::HTTP_1_1;
+    else
+        throw UnsupportedProtocol();
+}
+
+void Request::parse_target(std::string_view raw) {
+    if (raw.length() > max_target_size)
+        throw TargetTooLong();
+
+    auto parsed = Uri::parse(raw);
+    if (!parsed.has_value())
+        throw BadRequest("target format is invalid");
+    if (parsed->path().empty())
+        throw BadRequest("target path is empty");
+    if (parsed->raw() == "*" && method != RequestMethod::Options)
+        throw BadRequest("target is a wildcard");
+    if (parsed->raw() != "*" && !parsed->path().starts_with('/'))
+        throw BadRequest("target lacks a slash prefix");
+
+    target = *std::move(parsed);
+}
+
 asio::awaitable<void> Request::read_start_line(SocketReader& socket) {
     std::string line;
     do
@@ -64,29 +101,9 @@ asio::awaitable<void> Request::read_start_line(SocketReader& socket) {
     if (!std::regex_match(line, matches, pattern))
         throw BadRequest("start line format is invalid");
 
-    std::string method_string = matches[1].str();
-    if (equal_ignoring_case(method_string, "GET"))
-        method = RequestMethod::Get;
-    else if (equal_ignoring_case(method_string, "HEAD"))
-        method = RequestMethod::Head;
-    else if (equal_ignoring_case(method_string, "OPTIONS"))
-        method = RequestMethod::Options;
-    else
-        throw MethodNotSupported();
-
-    target = matches[2].str();
-    if (target.length() > max_target_size)
-        throw TargetTooLong();
-
-    std::string protocol_string;
-    if (matches[3].matched)
-        protocol_string = matches[3].str();
-    if (equal_ignoring_case(protocol_string, "http/1.0"))
-        protocol = Protocol::HTTP_1_0;
-    else if (equal_ignoring_case(protocol_string, "http/1.1"))
-        protocol = Protocol::HTTP_1_1;
-    else
-        throw UnsupportedProtocol();
+    parse_method(matches[1].str());
+    parse_target(matches[2].str());
+    parse_protocol(matches[3].str());
 }
 
 asio::awaitable<void> Request::read_headers(SocketReader& socket) {

@@ -14,7 +14,7 @@ void Options::handle(Response& response, const Request& request) {
         return;
     }
 
-    if (request.target != "*") {
+    if (request.target.raw() == "*") {
         // Call lower middleware to check for errors at the route.
         next(response, request);
         if (!is_ok(response.code))

@@ -2,6 +2,11 @@ find_package(asio CONFIG REQUIRED)
 find_package(cxxopts CONFIG REQUIRED)
 find_package(nlohmann_json CONFIG REQUIRED)
 
+add_library(musings_filesystem
+    filesystem/file.cpp
+    filesystem/root.cpp
+)
+
 add_library(musings_http
     http/headers/accept-language.cpp
     http/headers/allow.cpp
@@ -17,15 +22,26 @@ add_library(musings_http
     http/server.cpp
     http/socket-reader.cpp
     http/socket-writer.cpp
+    http/uri.cpp
 )
-target_link_libraries(musings_http PRIVATE asio::asio)
+target_link_libraries(musings_http PUBLIC asio::asio)
+
+add_library(musings_web
+    web/router.cpp
+    web/static-files.cpp
+)
+target_link_libraries(musings_web PRIVATE musings_http)
 
 add_library(musings_root
     config.cpp
 )
 target_link_libraries(musings_root PRIVATE cxxopts::cxxopts)
 target_link_libraries(musings_root PRIVATE nlohmann_json::nlohmann_json)
-target_link_libraries(musings_root PRIVATE musings_http)
 
-add_executable(musings_server main.cpp)
-target_link_libraries(musings_server PRIVATE musings_http musings_root)
+add_executable(musings-server main.cpp)
+target_link_libraries(musings-server PRIVATE
+    musings_filesystem
+    musings_http
+    musings_web
+    musings_root
+)

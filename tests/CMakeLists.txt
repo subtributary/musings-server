@@ -1,6 +1,8 @@
 find_package(GTest CONFIG REQUIRED)
 
-add_executable(musings_tests
+add_executable(musings-tests
+    filesystem/file.cpp
+    filesystem/root.cpp
     http/headers/allow.cpp
     http/headers/accept-language.cpp
     http/headers/connection.cpp
@@ -12,12 +14,17 @@ add_executable(musings_tests
     http/request.cpp
     http/response.cpp
     http/server.cpp
+    http/uri.cpp
+    web/router.cpp
+    web/static-files.cpp
     config.cpp
 )
-
-target_link_libraries(musings_tests PRIVATE musings_root)
-target_link_libraries(musings_tests PRIVATE musings_http)
-target_link_libraries(musings_tests PRIVATE GTest::gmock_main)
+target_link_libraries(musings-tests PRIVATE
+    musings_filesystem
+    musings_http
+    musings_web
+    musings_root)
+target_link_libraries(musings-tests PRIVATE GTest::gmock_main)
 
 include(GoogleTest)
-gtest_discover_tests(musings_tests)
+gtest_discover_tests(musings-tests)

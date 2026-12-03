@@ -58,7 +58,7 @@ TEST(RequestTest, DetectsPersistentConnections) {
         MockSocketReader in("GET / HTTP/1.0\r\n\r\n");
         auto request = wait(Request::read(in));
         ASSERT_TRUE(request.has_value());
-        ASSERT_FALSE(request.value().persistent());
+        ASSERT_FALSE(request->persistent());
     }
     {
         MockSocketReader in(
@@ -66,13 +66,13 @@ TEST(RequestTest, DetectsPersistentConnections) {
             "Connection: keep-alive\r\n\r\n");
         auto request = wait(Request::read(in));
         ASSERT_TRUE(request.has_value());
-        ASSERT_TRUE(request.value().persistent());
+        ASSERT_TRUE(request->persistent());
     }
     {
         MockSocketReader in("GET / HTTP/1.1\r\nHost:h\r\n\r\n");
         auto request = wait(Request::read(in));
         ASSERT_TRUE(request.has_value());
-        ASSERT_TRUE(request.value().persistent());
+        ASSERT_TRUE(request->persistent());
     }
     {
         MockSocketReader in(
@@ -81,7 +81,7 @@ TEST(RequestTest, DetectsPersistentConnections) {
             "Connection: close\r\n\r\n");
         auto request = wait(Request::read(in));
         ASSERT_TRUE(request.has_value());
-        ASSERT_FALSE(request.value().persistent());
+        ASSERT_FALSE(request->persistent());
     }
 }
 
@@ -103,32 +103,56 @@ TEST(RequestTest, ParsesMethod) {
         MockSocketReader in("GET / HTTP/1.0\r\n\r\n");
         auto request = wait(Request::read(in));
         ASSERT_TRUE(request.has_value());
-        EXPECT_EQ(request.value().method, RequestMethod::Get);
+        EXPECT_EQ(request->method, RequestMethod::Get);
     }
     {
         MockSocketReader in("HEAD / HTTP/1.0\r\n\r\n");
         auto request = wait(Request::read(in));
         ASSERT_TRUE(request.has_value());
-        EXPECT_EQ(request.value().method, RequestMethod::Head);
+        EXPECT_EQ(request->method, RequestMethod::Head);
     }
     {
         MockSocketReader in("OPTIONS * HTTP/1.0\r\n\r\n");
         auto request = wait(Request::read(in));
         ASSERT_TRUE(request.has_value());
-        EXPECT_EQ(request.value().method, RequestMethod::Options);
+        EXPECT_EQ(request->method, RequestMethod::Options);
     }
 }
 
-TEST(RequestTest, FailsOnInvalidMethod) {
+TEST(RequestTest, WhenInvalidMethod) {
     MockSocketReader in("PUT / HTTP/1.0\r\n\r\n");
     ASSERT_THROW(wait(Request::read(in)), MethodNotSupported);
 }
 
 TEST(RequestTest, ParsesTarget) {
-    MockSocketReader in("GET /path HTTP/1.0\r\n\r\n");
+    MockSocketReader in("GET /?search=q HTTP/1.0\r\n\r\n");
     auto request = wait(Request::read(in));
     ASSERT_TRUE(request.has_value());
-    EXPECT_EQ(request.value().target, "/path");
+    EXPECT_EQ(request->target.path(), "/");
+    EXPECT_EQ(request->target.query("search"), "q");
+}
+
+TEST(RequestTest, WhenTargetHasBadChars) {
+    MockSocketReader in("GET /\\ HTTP/1.0\r\n\r\n");
+    ASSERT_THROW(wait(Request::read(in)), BadRequest);
+}
+
+TEST(RequestTest, WhenTargetLacksSlashPrefix) {
+    MockSocketReader in("GET bob HTTP/1.0\r\n\r\n");
+    ASSERT_THROW(wait(Request::read(in)), BadRequest);
+}
+
+TEST(RequestTest, WhenWildcardTarget) {
+    {
+        MockSocketReader in("GET * HTTP/1.0\r\n\r\n");
+        ASSERT_THROW(wait(Request::read(in)), BadRequest);
+    }
+    {
+        MockSocketReader in("OPTIONS * HTTP/1.0\r\n\r\n");
+        auto request = wait(Request::read(in));
+        ASSERT_TRUE(request.has_value());
+        ASSERT_EQ(request->target.raw(), "*");
+    }
 }
 
 TEST(RequestTest, FailsOnTargetTooLong) {
@@ -142,13 +166,13 @@ TEST(RequestTest, ParsesProtocol) {
         MockSocketReader in("GET / HTTP/1.0\r\n\r\n");
         auto request = wait(Request::read(in));
         ASSERT_TRUE(request.has_value());
-        EXPECT_EQ(request.value().protocol, Protocol::HTTP_1_0);
+        EXPECT_EQ(request->protocol, Protocol::HTTP_1_0);
     }
     {
         MockSocketReader in("GET / HTTP/1.1\r\nHost:h\r\n\r\n");
         auto request = wait(Request::read(in));
         ASSERT_TRUE(request.has_value());
-        EXPECT_EQ(request.value().protocol, Protocol::HTTP_1_1);
+        EXPECT_EQ(request->protocol, Protocol::HTTP_1_1);
     }
 }
 
@@ -170,7 +194,7 @@ TEST(RequestTest, ParsesHeaders) {
 
     auto request = wait(Request::read(in));
     ASSERT_TRUE(request.has_value());
-    auto language = request.value().headers.accept_language;
+    auto language = request->headers.accept_language;
     EXPECT_EQ(language.values().size(), 1);
     EXPECT_EQ(language.values()[0].locale, "en");
 }
@@ -202,7 +226,7 @@ TEST(RequestTest, IgnoresCaseInHeaderNames) {
 
     auto request = wait(Request::read(in));
     ASSERT_TRUE(request.has_value());
-    auto language = request.value().headers.accept_language;
+    auto language = request->headers.accept_language;
     EXPECT_EQ(language.values().size(), 1);
     EXPECT_EQ(language.values()[0].locale, "en");
 }
@@ -213,7 +237,7 @@ TEST(RequestTest, TrimsSpacesAroundHeaderValues) {
         MockSocketReader in("GET / HTTP/1.0\r\nAccept-Language:en\r\n\r\n");
         auto request = wait(Request::read(in));
         ASSERT_TRUE(request.has_value());
-        auto language = request.value().headers.accept_language;
+        auto language = request->headers.accept_language;
         EXPECT_EQ(language.values().size(), 1);
         EXPECT_EQ(language.values()[0].locale, "en");
     }
@@ -222,7 +246,7 @@ TEST(RequestTest, TrimsSpacesAroundHeaderValues) {
         MockSocketReader in("GET / HTTP/1.0\r\nAccept-Language: en\r\n\r\n");
         auto request = wait(Request::read(in));
         ASSERT_TRUE(request.has_value());
-        auto language = request.value().headers.accept_language;
+        auto language = request->headers.accept_language;
         EXPECT_EQ(language.values().size(), 1);
         EXPECT_EQ(language.values()[0].locale, "en");
     }
@@ -231,7 +255,7 @@ TEST(RequestTest, TrimsSpacesAroundHeaderValues) {
         MockSocketReader in("GET / HTTP/1.0\r\nAccept-Language:en \r\n\r\n");
         auto request = wait(Request::read(in));
         ASSERT_TRUE(request.has_value());
-        auto language = request.value().headers.accept_language;
+        auto language = request->headers.accept_language;
         EXPECT_EQ(language.values().size(), 1);
         EXPECT_EQ(language.values()[0].locale, "en");
     }
@@ -255,7 +279,7 @@ TEST(RequestTest, CombinesDuplicatedHeaders) {
         "\r\n");
     auto request = wait(Request::read(in));
     ASSERT_TRUE(request.has_value());
-    auto language = request.value().headers.accept_language;
+    auto language = request->headers.accept_language;
     EXPECT_THAT(language.values(), testing::UnorderedElementsAre(
         headers::AcceptLanguageHeader::Value {.locale = "en"},
         headers::AcceptLanguageHeader::Value {.locale = "fr"}

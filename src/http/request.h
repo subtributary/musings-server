@@ -1,6 +1,9 @@
 #pragma once
 #include <asio.hpp>
+#include <map>
 #include <string>
+
+#include "uri.h"
 #include "headers/accept-language.h"
 #include "headers/connection.h"
 #include "headers/content-length.h"
@@ -28,7 +31,7 @@ namespace musings::http {
         static constexpr int max_target_size = 8000;
 
         RequestMethod method;
-        std::string target;
+        Uri target;
         Protocol protocol;
         RequestHeaders headers;
 
@@ -40,6 +43,10 @@ namespace musings::http {
         bool persistent() const;
 
     private:
+        void parse_method(std::string_view raw);
+        void parse_target(std::string_view raw);
+        void parse_protocol(std::string_view raw);
+
         asio::awaitable<void> read_start_line(SocketReader& socket);
         asio::awaitable<void> read_headers(SocketReader& socket);
         asio::awaitable<void> read_body(SocketReader& socket);
