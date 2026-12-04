@@ -22,7 +22,7 @@ TEST(RootTest, JoinsPaths) {
 TEST(RootTest, WhenBadChars) {
     auto fs = std::make_shared<MockFileSystem>();
     fs->add_file("/:colon");
-    fs->add_file("/\0null"s);PRIVATE
+    fs->add_file("/\0null"s);
     fs->add_file("/\\slash");
     Root root(fs, "/");
 
@@ -31,8 +31,8 @@ TEST(RootTest, WhenBadChars) {
     EXPECT_TRUE(colon_file.has_value());
     EXPECT_FALSE(null_file.has_value());
 
-    // I don't want the filesystem to reject slashes.
-    // I want it handled by musings::http::middleware::NormalPaths.
+    // Backslashes should not be in URL paths, but they can be in file paths.
+    // Resolving this discrepancy is out of the scope of musings::filesystem.
     std::optional<File> slash_file = root.find("/\\slash");
     EXPECT_FALSE(slash_file.has_value());
 }

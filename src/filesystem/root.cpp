@@ -1,7 +1,5 @@
 #include "root.h"
 
-#include <cassert>
-
 #include "filesystem.h"
 #include "logging.h"
 
@@ -10,7 +8,7 @@ using namespace musings::filesystem;
 namespace {
     constexpr bool has_bad_characters(std::string_view path) {
         using namespace std::string_view_literals;
-        return path.find_first_of("\0:\\"sv) != std::string_view::npos;
+        return path.find_first_of("\0\\"sv) != std::string_view::npos;
     }
 
     bool is_within(
