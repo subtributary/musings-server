@@ -22,7 +22,7 @@ TEST(RootTest, JoinsPaths) {
 TEST(RootTest, WhenBadChars) {
     auto fs = std::make_shared<MockFileSystem>();
     fs->add_file("/:colon");
-    fs->add_file("/\0null"s);
+    fs->add_file("/\0null"s);PRIVATE
     fs->add_file("/\\slash");
     Root root(fs, "/");
 

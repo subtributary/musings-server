@@ -27,11 +27,16 @@ add_library(musings_http
 )
 target_link_libraries(musings_http PUBLIC asio::asio)
 
+add_library(musings_logging
+    logging/entry.cpp
+    logging/logging.cpp
+)
+
 add_library(musings_web
     web/router.cpp
     web/static-files.cpp
 )
-target_link_libraries(musings_web PRIVATE musings_http)
+target_link_libraries(musings_web PUBLIC musings_http)
 
 add_library(musings_root
     config.cpp
@@ -43,6 +48,7 @@ add_executable(musings-server main.cpp)
 target_link_libraries(musings-server PRIVATE
     musings_filesystem
     musings_http
+    musings_logging
     musings_web
     musings_root
 )
