@@ -33,19 +33,16 @@ bool StaticFiles::handle(
             response.body = file->read();
             response.headers.content_length = response.body.length();
             response.headers.content_type = file->mime_type();
-            break;
+            return true;
         case http::RequestMethod::Head:
             response.headers.content_length = size;
             response.headers.content_type = file->mime_type();
-            break;
+            return true;
         case http::RequestMethod::Options:
             response.headers.allow.add(http::headers::AllowHeader::Get);
             response.headers.allow.add(http::headers::AllowHeader::Head);
             response.headers.allow.add(http::headers::AllowHeader::Options);
-            break;
-        default:
-            throw std::logic_error("unexpected enum value");
+            return true;
     }
-
-    return true;
+    throw std::logic_error("unexpected enum value");
 }

@@ -3,6 +3,7 @@
 #include <cassert>
 
 #include "filesystem.h"
+#include "logging.h"
 
 using namespace musings::filesystem;
 
@@ -26,8 +27,11 @@ Root::Root(
     const std::filesystem::path& root)
     : fs_(std::move(fs)), root_(fs_->canonical(root))
 {
-    if (!fs_->is_directory(root_))
+    if (!fs_->is_directory(root_)) {
+        error("Root path is not an accessible directory.")
+            .field("path", root.string());
         throw std::runtime_error("root is not a directory");
+    }
 }
 
 std::optional<File> Root::find(std::string_view path) const {

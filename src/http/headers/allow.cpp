@@ -11,7 +11,8 @@ namespace {
             case AllowHeader::Value::Head: return "HEAD";
             case AllowHeader::Value::Options: return "OPTIONS";
         }
-        throw std::logic_error("unexpected enum value");
+        assert("unexpected enum value");
+        return "";
     }
 }
 

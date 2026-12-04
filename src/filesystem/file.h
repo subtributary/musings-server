@@ -15,7 +15,7 @@ namespace musings::filesystem {
     public:
         /// File size limit to prevent resource exhaustion.
         /// Files larger than this should be served by another program.
-        static constexpr int max_size = 1 << 6;
+        static constexpr int max_size = 20'000'000;
         static_assert(std::in_range<std::string::size_type>(max_size));
         static_assert(std::in_range<std::streamsize>(max_size));
 

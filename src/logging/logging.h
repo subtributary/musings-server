@@ -1,12 +1,11 @@
 #pragma once
 #include <iostream>
-#include <source_location>
 
 #include "entry.h"
 
 namespace musings::logging {
     /// Initializes and enables logging.
-    void initialize(std::ostream& out = std::clog);
+    void initialize();
 
     Entry info(std::string_view where, std::string_view what);
 

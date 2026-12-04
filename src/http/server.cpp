@@ -1,8 +1,7 @@
 #include "server.h"
 
-#include <iostream>
-
 #include "exceptions.h"
+#include "logging.h"
 #include "middleware.h"
 #include "request.h"
 #include "response.h"
@@ -63,10 +62,12 @@ asio::awaitable<void> Server::session(asio::ip::tcp::socket socket) {
                 break;
         }
     } catch (const BadRequest& ex) {
-        std::cerr << std::format("Request cannot be parsed: {}", ex.what());
+        error("The request could not be parsed.")
+            .field("what()", ex.what());
         request_exception = ex;
     } catch (const std::exception& ex) {
-        std::cerr << std::format("Unhandled exception in session loop: {}", ex.what());
+        error("An unhandled exception was encountered in the session loop.")
+            .field("what()", ex.what());
         throw;
     }
 
@@ -82,7 +83,8 @@ asio::awaitable<void> Server::session(asio::ip::tcp::socket socket) {
         co_await reader.drain();
         socket.close();
     } catch (const std::exception& ex) {
-        std::cerr << std::format("Unhandled exception in session shutdown: {}", ex.what());
+        error("An unhandled exception was encountered during session shutdown.")
+            .field("what()", ex.what());
         throw;
     }
 }

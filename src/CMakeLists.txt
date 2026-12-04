@@ -7,6 +7,7 @@ add_library(musings_filesystem
     filesystem/filesystem.cpp
     filesystem/root.cpp
 )
+target_link_libraries(musings_filesystem PUBLIC musings_logging)
 
 add_library(musings_http
     http/headers/accept-language.cpp

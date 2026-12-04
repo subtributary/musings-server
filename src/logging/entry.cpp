@@ -24,7 +24,8 @@ Entry::Entry(
 
 Entry::~Entry() noexcept {
     try {
-        std::osyncstream(*out_) << buffer_.view();
+        if (out_ != nullptr)
+            std::osyncstream(*out_) << buffer_.view();
     } catch (...) {}
 }
 

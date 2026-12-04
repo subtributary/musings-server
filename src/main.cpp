@@ -3,6 +3,7 @@
 #include <iostream>
 
 #include "config.h"
+#include "logging.h"
 #include "http/server.h"
 #include "web/router.h"
 #include "web/static-files.h"
@@ -21,24 +22,28 @@ int main(int argc, char** argv) {
         return EXIT_FAILURE;
     }
 
-    std::clog << "Finished loading configuration:" << std::endl;
-    std::clog << " - server address: " << config.bind_address << std::endl;
-    std::clog << " - server port:    " << config.bind_port << std::endl;
-    std::clog << " - content path:   " << config.content_path << std::endl;
-    std::clog << " - theme path:     " << config.theme_path << std::endl;
+    logging::initialize();
 
-    std::clog << "Loading dependencies..." << std::endl;
-    filesystem::Root content_root(config.content_path);
-    filesystem::Root theme_root(config.theme_path);
-    std::clog << "Finished loading dependencies." << std::endl;
+    info("Finished loading configuration.")
+        .field("bind_address", config.bind_address)
+        .field("bind_port", config.bind_port)
+        .field("content_path", config.content_path.string())
+        .field("theme_path", config.theme_path.string());
 
-    std::clog << "Building server..." << std::endl;
-    http::Server server(config.bind_address, config.bind_port);
-    server.use<web::Router>()
-        ->add<routes::StaticFiles>("/_", theme_root)
-        ->add<routes::StaticFiles>("/", content_root);
-    std::clog << "Finished building server." << std::endl;
+    try {
+        filesystem::Root content_root(config.content_path);
+        filesystem::Root theme_root(config.theme_path);
 
-    std::clog << "Starting server." << std::endl;
-    server.run();
+        http::Server server(config.bind_address, config.bind_port);
+        server.use<web::Router>()
+            ->add<routes::StaticFiles>("/_", theme_root)
+            ->add<routes::StaticFiles>("/", content_root);
+
+        info("Starting server.");
+        server.run();
+    } catch (const std::exception& ex) {
+        error("A fatal error occurred.")
+            .field("ex.what()", ex.what());
+        return EXIT_FAILURE;
+    }
 }

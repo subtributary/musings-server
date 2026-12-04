@@ -9,9 +9,9 @@ namespace {
     std::mutex mutex_;
 }
 
-void musings::logging::initialize(std::ostream& out) {
+void musings::logging::initialize() {
     std::lock_guard lock(mutex_);
-    out_ = &out;
+    out_ = &std::clog;
 }
 
 Entry musings::logging::info(std::string_view where, std::string_view what) {

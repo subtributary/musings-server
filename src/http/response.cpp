@@ -13,8 +13,8 @@ namespace {
         switch (protocol) {
             case Protocol::HTTP_1_0: return "HTTP/1.0";
             case Protocol::HTTP_1_1: return "HTTP/1.1";
-            default: throw std::logic_error("unexpected enum value");
         }
+        throw std::logic_error("unexpected enum value");
     }
 
     constexpr std::string_view to_string(ResponseCode code) {
@@ -35,8 +35,8 @@ namespace {
             case ResponseCode::NotImplemented: return "Not Implemented";
             case ResponseCode::HTTPVersionNotSupported:
                 return "HTTP Version Not Supported";
-            default: throw std::logic_error("unexpected enum value");
         }
+        throw std::logic_error("unexpected enum value");
     }
 }
 
