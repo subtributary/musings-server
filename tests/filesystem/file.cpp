@@ -5,23 +5,23 @@
 #include "mock-filesystem.h"
 
 using namespace musings::filesystem;
+using namespace musings::tests::filesystem;
 
 TEST(FileTest, InfersMimeType) {
-    // tbd
+    // todo
 }
 
 TEST(FileTest, FileIsTooLarge) {
     auto fs = std::make_shared<MockFileSystem>();
-    fs->is_regular_file(true);
-    fs->file_size(File::max_size + 1);
+    fs->add_file("/hello.txt", File::max_size + 1);
 
-    File file(fs, "/path");
+    File file(fs, "/hello.txt");
 
     ASSERT_THROW(
         try {
             file.read();
         } catch (const std::runtime_error& ex) {
-            EXPECT_STREQ(ex.what(), "file is too large: /path");
+            EXPECT_STREQ(ex.what(), "file is too large");
             throw;
         },
         std::runtime_error);

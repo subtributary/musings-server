@@ -11,11 +11,13 @@ namespace musings::filesystem {
         std::filesystem::path root_;
 
     public:
-        explicit Root(std::string_view root) :
-            Root(std::make_shared<FileSystem>(), root)
+        explicit Root(const std::filesystem::path& path) :
+            Root(std::make_shared<FileSystem>(), path)
         {}
 
-        Root(std::shared_ptr<const FileSystem> fs, std::string_view root);
+        Root(
+            std::shared_ptr<const FileSystem> fs,
+            const std::filesystem::path& root);
 
         std::optional<File> find(std::string_view path) const;
     };

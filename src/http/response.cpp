@@ -77,3 +77,18 @@ void Response::write_header(
 void Response::write_body(std::ostringstream& out) const {
     out << body;
 }
+
+void Response::bad_request(std::string_view message) {
+    code = ResponseCode::BadRequest;
+    body = message;
+    headers.content_length = body.length();
+    headers.content_type = "text/plain";
+}
+
+void Response::redirect(std::string_view target) {
+    code = ResponseCode::MovedPermanently;
+    body = target;
+    headers.content_length = body.length();
+    headers.content_type = "text/plain";
+    headers.location = target;
+}

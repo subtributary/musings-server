@@ -26,6 +26,7 @@ namespace {
  *  1. Start line (protocol status-code reason-phrase)
  *  2. headers
  *  3. body
+ *  4. helper functions
  */
 
 /* TESTS FOR START LINE */
@@ -205,4 +206,37 @@ TEST(ResponseTest, SendBody) {
         "HTTP/1.0 200 OK\r\n"
         "\r\n"
         "hello");
+}
+
+/* TESTS FOR HELPER FUNCTIONS */
+
+TEST(ResponseTest, BadRequest) {
+    Response response;
+    response.bad_request("message");
+
+    MockSocketWriter out;
+    wait(response.write(out));
+
+    ASSERT_EQ(out.data(),
+        "HTTP/1.0 400 Bad Request\r\n"
+        "Content-Length: 7\r\n"
+        "Content-Type: text/plain\r\n"
+        "\r\n"
+        "message");
+}
+
+TEST(ResponseTest, Redirect) {
+    Response response;
+    response.redirect("target");
+
+    MockSocketWriter out;
+    wait(response.write(out));
+
+    ASSERT_EQ(out.data(),
+        "HTTP/1.0 301 Moved Permanently\r\n"
+        "Content-Length: 6\r\n"
+        "Content-Type: text/plain\r\n"
+        "Location: target\r\n"
+        "\r\n"
+        "target");
 }

@@ -28,13 +28,15 @@ int main(int argc, char** argv) {
     std::clog << " - theme path:     " << config.theme_path << std::endl;
 
     std::clog << "Loading dependencies..." << std::endl;
+    filesystem::Root content_root(config.content_path);
+    filesystem::Root theme_root(config.theme_path);
     std::clog << "Finished loading dependencies." << std::endl;
 
     std::clog << "Building server..." << std::endl;
     http::Server server(config.bind_address, config.bind_port);
     server.use<web::Router>()
-        ->add<routes::StaticFiles>("/_", config.theme_path)
-        ->add<routes::StaticFiles>("/", config.content_path);
+        ->add<routes::StaticFiles>("/_", theme_root)
+        ->add<routes::StaticFiles>("/", content_root);
     std::clog << "Finished building server." << std::endl;
 
     std::clog << "Starting server." << std::endl;

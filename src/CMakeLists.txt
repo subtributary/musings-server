@@ -4,6 +4,7 @@ find_package(nlohmann_json CONFIG REQUIRED)
 
 add_library(musings_filesystem
     filesystem/file.cpp
+    filesystem/filesystem.cpp
     filesystem/root.cpp
 )
 

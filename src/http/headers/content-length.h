@@ -17,6 +17,10 @@ namespace musings::http::headers {
             return *this;
         }
 
+        bool operator==(std::size_t value) const {
+            return value_ == value;
+        }
+
         void clear() noexcept override {
             value_ = 0;
             empty_ = true;

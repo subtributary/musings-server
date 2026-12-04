@@ -53,6 +53,11 @@ namespace musings::http {
 
         asio::awaitable<void> write(SocketWriter& socket) const;
 
+        /* response helper functions: */
+
+        void bad_request(std::string_view message);
+        void redirect(std::string_view target);
+
     private:
         void write_start_line(std::ostringstream& out) const;
         void write_header(std::ostringstream& out, const headers::Header& header) const;

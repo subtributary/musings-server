@@ -19,7 +19,9 @@ namespace musings::filesystem {
         static_assert(std::in_range<std::string::size_type>(max_size));
         static_assert(std::in_range<std::streamsize>(max_size));
 
-        File(std::shared_ptr<const FileSystem> fs, std::filesystem::path path);
+        File(std::shared_ptr<const FileSystem> fs, std::filesystem::path path)
+            : fs_(std::move(fs)), path_(std::move(path))
+        {}
 
         const std::filesystem::path& path() const {
             return path_;
@@ -29,7 +31,6 @@ namespace musings::filesystem {
 
         std::string read() const;
 
-        /// @warning The size can change between reads.
-        std::uintmax_t size() const;
+        std::uintmax_t size() const { return fs_->file_size(path_); }
     };
 }

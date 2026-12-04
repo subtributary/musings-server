@@ -7,6 +7,33 @@
 using namespace musings::http;
 
 namespace {
+    // Based on RFC 3986 §2.3.
+    constexpr bool is_unreserved(unsigned char c) noexcept {
+        return (c >= 'A' && c <= 'Z')
+            || (c >= 'a' && c <= 'z')
+            || (c >= '0' && c <= '9')
+            || c == '-' || c == '.' || c == '_' || c == '~';
+    }
+
+    std::string encode(std::string_view unencoded, bool encode_slash) {
+        static constexpr char hex[] = "0123456789ABCDEF";
+
+        std::string encoded;
+        encoded.reserve(unencoded.size() * 3);
+
+        for (unsigned char c : unencoded) {
+            if (is_unreserved(c) || (!encode_slash && c == '/'))
+                encoded.push_back(c);
+            else {
+                encoded.push_back('%');
+                encoded.push_back(hex[(c >> 4) & 0x0f]);
+                encoded.push_back(hex[c & 0x0f]);
+            }
+        }
+
+        return encoded;
+    }
+
     std::optional<std::string> try_decode(std::string_view encoded) {
         std::string result;
         result.reserve(encoded.size());
@@ -66,6 +93,8 @@ std::optional<Uri> Uri::parse(std::string_view raw) {
     if (!path.has_value())
         return std::nullopt;
     result.path_ = *std::move(path);
+    // todo: handle paths like "/_fonts/../article.md"...
+    // ... probably in some required middleware.
 
     auto encoded_query = raw.substr(qmark_pos + 1);
     for (auto part : encoded_query | std::views::split('&')) {
@@ -92,4 +121,32 @@ Uri::Uri(std::string_view raw) {
     if (!uri.has_value())
         throw std::runtime_error("uri cannot be parsed.");
     *this = *std::move(uri);
+}
+
+std::string Uri::to_string() const {
+    if (query_.empty())
+        return encode(path_, false);
+
+    std::size_t length = path_.length();
+    for (auto [k, v] : query_)
+        length += k.length() + v.length() + 2;
+
+    std::string result;
+    result.reserve(length);
+
+    result += encode(path_, false);
+
+    auto query_i = query_.begin();
+    result += '?';
+    result += encode(query_i->first, true);
+    result += '=';
+    result += encode(query_i->second, true);
+    for (++query_i; query_i != query_.end(); ++query_i) {
+        result += '&';
+        result += encode(query_i->first, true);
+        result += '=';
+        result += encode(query_i->second, true);
+    }
+
+    return result;
 }

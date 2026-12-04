@@ -100,3 +100,9 @@ TEST(UriTest, PathAndQueryAndFragment) {
     ASSERT_EQ(uri->path(), "/path");
     ASSERT_EQ(uri->query("q"), "2");
 }
+
+TEST(UriTest, ToString) {
+    auto uri = Uri::parse("/path?q=2");
+    ASSERT_TRUE(uri.has_value());
+    ASSERT_EQ(uri->to_string(), "/path?q=2");
+}

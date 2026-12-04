@@ -21,19 +21,18 @@ namespace {
     }
 }
 
-Root::Root(std::shared_ptr<const FileSystem> fs, std::string_view root) :
-    fs_(std::move(fs)), root_(fs_->canonical(root))
+Root::Root(
+    std::shared_ptr<const FileSystem> fs,
+    const std::filesystem::path& root)
+    : fs_(std::move(fs)), root_(fs_->canonical(root))
 {
     if (!fs_->is_directory(root_))
         throw std::runtime_error("root is not a directory");
 }
 
 std::optional<File> Root::find(std::string_view path) const {
-    // The path always begins with a forward slash.
-    assert(!path.empty() && path.front() == '/');
-    if (path.empty() || path.front() != '/')
-        return std::nullopt;
-    path.remove_prefix(1);
+    if (!path.empty() && path.front() == '/')
+        path.remove_prefix(1);
 
     // Check for bad chars before accessing the filesystem.
     if (has_bad_characters(path))
@@ -41,8 +40,7 @@ std::optional<File> Root::find(std::string_view path) const {
 
     const std::filesystem::path parsed_path(path);
 
-    // Check for root access before accessing the filesystem.
-    // We forbid this later, but we don't even want to read the FS if true.
+    // Check for root access even before accessing the filesystem.
     if (parsed_path.has_root_name() || parsed_path.has_root_directory())
         return std::nullopt;
 

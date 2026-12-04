@@ -1,32 +1,45 @@
 #pragma once
 #include <filesystem>
+#include <utility>
 
 namespace musings::filesystem {
     /// Light virtual wrapper around std::filesystem.
     class FileSystem {
     public:
-        typedef std::filesystem::path path;
-
         virtual ~FileSystem() = default;
 
-        virtual path canonical(const path& p) const {
-            return std::filesystem::canonical(p);
+        virtual std::filesystem::path canonical(
+            const std::filesystem::path& path) const
+        {
+            return std::filesystem::canonical(path);
         }
 
-        virtual path canonical(const path& p, std::error_code& ec) const {
-            return std::filesystem::canonical(p, ec);
+        virtual std::filesystem::path canonical(
+            const std::filesystem::path& path,
+            std::error_code& ec) const
+        {
+            return std::filesystem::canonical(path, ec);
         }
 
-        virtual std::uintmax_t file_size(const path& p) const {
-            return std::filesystem::file_size(p);
+        virtual std::uintmax_t file_size(
+            const std::filesystem::path& path) const
+        {
+            return std::filesystem::file_size(path);
         }
 
-        virtual bool is_directory(const path& p) const {
-            return std::filesystem::is_directory(p);
+        virtual bool is_directory(const std::filesystem::path& path) const {
+            return std::filesystem::is_directory(path);
         }
 
-        virtual bool is_regular_file(const path& p, std::error_code& ec) const {
-            return std::filesystem::is_regular_file(p, ec);
+        virtual bool is_regular_file(
+            const std::filesystem::path& path,
+            std::error_code& ec) const
+        {
+            return std::filesystem::is_regular_file(path, ec);
         }
+
+        virtual std::string read(
+            const std::filesystem::path& path,
+            std::uintmax_t size) const;
     };
 }

@@ -2,6 +2,7 @@ find_package(GTest CONFIG REQUIRED)
 
 add_executable(musings-tests
     filesystem/file.cpp
+    filesystem/mock-filesystem.cpp
     filesystem/root.cpp
     http/headers/allow.cpp
     http/headers/accept-language.cpp

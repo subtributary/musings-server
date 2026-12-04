@@ -12,6 +12,10 @@ namespace musings::http::headers {
             return *this;
         }
 
+        bool operator==(std::string_view value) const {
+            return value_ == value;
+        }
+
         void clear() noexcept override {
             value_.clear();
         }

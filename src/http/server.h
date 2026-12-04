@@ -3,6 +3,7 @@
 
 #include "middleware/connection.h"
 #include "middleware/head.h"
+#include "middleware/normal-paths.h"
 #include "middleware/options.h"
 
 namespace musings::shared {
@@ -57,6 +58,7 @@ namespace musings::http {
             use<middleware::Connection>();
             use<middleware::Head>();
             use<middleware::Options>();
+            use<middleware::NormalPaths>();
         }
 
     private:

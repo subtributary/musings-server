@@ -1,44 +1,24 @@
 #pragma once
 
+#include <map>
+#include <set>
+
 #include "../../src/filesystem/filesystem.h"
 
-class MockFileSystem : public musings::filesystem::FileSystem {
-    bool is_directory_ = false;
-    bool is_regular_file_ = false;
-    std::uintmax_t file_size_ = 1;
+namespace musings::tests::filesystem {
+    class MockFileSystem : public musings::filesystem::FileSystem {
+        std::set<std::string> directories_;
+        std::map<std::string, int> file_sizes_;
 
-public:
-    path canonical(const path& p) const override {
-        return p.lexically_normal();
-    }
+    public:
+        std::filesystem::path canonical(const std::filesystem::path& path) const override;
+        std::filesystem::path canonical(const std::filesystem::path& path, std::error_code& ec) const override;
+        std::uintmax_t file_size(const std::filesystem::path& path) const override;
+        bool is_directory(const std::filesystem::path& path) const override;
+        bool is_regular_file(const std::filesystem::path& path, std::error_code& ec) const override;
+        std::string read(const std::filesystem::path& path, std::uintmax_t size) const override;
 
-    path canonical(const path&p, std::error_code& ec) const override {
-        return p.lexically_normal();
-    }
-
-    std::uintmax_t file_size(const path& p) const override {
-        return file_size_;
-    }
-
-    bool is_directory(const path& p) const override {
-        return is_directory_;
-    }
-
-    bool is_regular_file(const path& p, std::error_code& ec) const override {
-        return is_regular_file_;
-    }
-
-    /// Set the return value of `file_size(path)`.
-    void file_size(std::uintmax_t size) {
-        file_size_ = size;
-    }
-
-    void is_directory(bool value) {
-        is_directory_ = value;
-    }
-
-    /// Set the return value of `is_regular_file(path)`.
-    void is_regular_file(bool value) {
-        is_regular_file_ = value;
-    }
-};
+        void add_directory(const std::filesystem::path& path);
+        void add_file(const std::filesystem::path& path, int size = 0);
+    };
+}
