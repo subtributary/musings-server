@@ -27,6 +27,7 @@ add_library(musings_http
     http/uri.cpp
 )
 target_link_libraries(musings_http PUBLIC asio::asio)
+target_link_libraries(musings_http PUBLIC musings_logging)
 
 add_library(musings_logging
     logging/entry.cpp
@@ -37,6 +38,7 @@ add_library(musings_web
     web/router.cpp
     web/static-files.cpp
 )
+target_link_libraries(musings_web PUBLIC musings_filesystem)
 target_link_libraries(musings_web PUBLIC musings_http)
 
 add_library(musings_root

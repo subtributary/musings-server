@@ -24,6 +24,16 @@ namespace musings::http {
         Get, Head, Options,
     };
 
+    constexpr std::string_view to_string(RequestMethod method) {
+        switch (method) {
+            case RequestMethod::Get: return "GET";
+            case RequestMethod::Head: return "HEAD";
+            case RequestMethod::Options: return "OPTIONS";
+        }
+        assert("unexpected enum value");
+        return "";
+    }
+
     class Request {
     public:
         static constexpr int max_header_count = 64;

@@ -55,8 +55,15 @@ asio::awaitable<void> Server::session(asio::ip::tcp::socket socket) {
             if (!request.has_value())
                 break;
 
+            info("Request received and parsed.")
+                .field("method", to_string(request->method))
+                .field("target", request->target.raw());
+
             Response response = handle(request.value());
             co_await response.write(writer);
+
+            info("Response sent.")
+                .field("code", to_string(response.code));
 
             if (!request.value().persistent() || response.closing())
                 break;

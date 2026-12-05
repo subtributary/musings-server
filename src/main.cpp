@@ -1,5 +1,4 @@
 #include <format>
-#include <fstream>
 #include <iostream>
 
 #include "config.h"
@@ -18,7 +17,7 @@ int main(int argc, char** argv) {
             config.print_help(std::cout);
             return EXIT_SUCCESS;
         }
-    } catch (const std::exception& ex) {
+    } catch (const std::exception&) {
         return EXIT_FAILURE;
     }
 
@@ -32,12 +31,12 @@ int main(int argc, char** argv) {
 
     try {
         filesystem::Root content_root(config.content_path);
-        filesystem::Root theme_root(config.theme_path);
+        filesystem::Root assets_root(config.theme_path / "assets");
 
         http::Server server(config.bind_address, config.bind_port);
         server.use<web::Router>()
-            ->add<routes::StaticFiles>("/_", theme_root)
-            ->add<routes::StaticFiles>("/", content_root);
+            ->add<web::StaticFiles>("/_assets/", assets_root)
+            ->add<web::StaticFiles>("/", content_root);
 
         info("Starting server.");
         server.run();

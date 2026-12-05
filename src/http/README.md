@@ -1,6 +1,6 @@
 # Musings HTTP Library
 
-The HTTP library implements as much of the HTTP protocol that is needed by Musings.
+The HTTP library implements as much of the HTTP protocol as is needed by Musings.
 
 This library is not intended for use outside musings-server.
 

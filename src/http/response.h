@@ -28,6 +28,8 @@ namespace musings::http {
         HTTPVersionNotSupported = 505,
     };
 
+    std::string_view to_string(ResponseCode code);
+
     struct ResponseHeaders {
         headers::AllowHeader allow;
         headers::ConnectionHeader connection;

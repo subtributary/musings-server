@@ -8,36 +8,28 @@ using namespace musings::http;
 namespace {
     /// HTTP line ending
     constexpr auto EndLine = "\r\n";
+}
 
-    constexpr std::string_view to_string(Protocol protocol) {
-        switch (protocol) {
-            case Protocol::HTTP_1_0: return "HTTP/1.0";
-            case Protocol::HTTP_1_1: return "HTTP/1.1";
-        }
-        throw std::logic_error("unexpected enum value");
+std::string_view musings::http::to_string(ResponseCode code) {
+    switch (code) {
+        case ResponseCode::Ok: return "OK";
+        case ResponseCode::MovedPermanently: return "Moved Permanently";
+        case ResponseCode::BadRequest: return "Bad Request";
+        case ResponseCode::NotFound: return "Not Found";
+        case ResponseCode::MethodNotAllowed: return "Method Not Allowed";
+        case ResponseCode::ContentTooLarge: return "Content Too Large";
+        case ResponseCode::URITooLarge: return "URI Too Large";
+        case ResponseCode::UnsupportedMediaType:
+            return "Unsupported Media Type";
+        case ResponseCode::RequestHeaderFieldsTooLarge:
+            return "Request Header Fields Too Large";
+        case ResponseCode::InternalServerError:
+            return "Internal Server Error";
+        case ResponseCode::NotImplemented: return "Not Implemented";
+        case ResponseCode::HTTPVersionNotSupported:
+            return "HTTP Version Not Supported";
     }
-
-    constexpr std::string_view to_string(ResponseCode code) {
-        switch (code) {
-            case ResponseCode::Ok: return "OK";
-            case ResponseCode::MovedPermanently: return "Moved Permanently";
-            case ResponseCode::BadRequest: return "Bad Request";
-            case ResponseCode::NotFound: return "Not Found";
-            case ResponseCode::MethodNotAllowed: return "Method Not Allowed";
-            case ResponseCode::ContentTooLarge: return "Content Too Large";
-            case ResponseCode::URITooLarge: return "URI Too Large";
-            case ResponseCode::UnsupportedMediaType:
-                return "Unsupported Media Type";
-            case ResponseCode::RequestHeaderFieldsTooLarge:
-                return "Request Header Fields Too Large";
-            case ResponseCode::InternalServerError:
-                return "Internal Server Error";
-            case ResponseCode::NotImplemented: return "Not Implemented";
-            case ResponseCode::HTTPVersionNotSupported:
-                return "HTTP Version Not Supported";
-        }
-        throw std::logic_error("unexpected enum value");
-    }
+    throw std::logic_error("unexpected enum value");
 }
 
 asio::awaitable<void> Response::write(SocketWriter& socket) const
@@ -58,26 +50,6 @@ asio::awaitable<void> Response::write(SocketWriter& socket) const
     co_await socket.write(out.view());
 }
 
-void Response::write_start_line(std::ostringstream& out) const {
-    out << to_string(protocol) << " "
-        << static_cast<int>(code) << " "
-        << to_string(code)
-        << EndLine;
-}
-
-void Response::write_header(
-    std::ostringstream& out,
-    const headers::Header& header) const
-{
-    if (header.empty())
-        return;
-    header.write(out);
-}
-
-void Response::write_body(std::ostringstream& out) const {
-    out << body;
-}
-
 void Response::bad_request(std::string_view message) {
     code = ResponseCode::BadRequest;
     body = message;
@@ -91,4 +63,24 @@ void Response::redirect(std::string_view target) {
     headers.content_length = body.length();
     headers.content_type = "text/plain";
     headers.location = target;
+}
+
+void Response::write_start_line(std::ostringstream& out) const {
+    out << to_string(protocol) << " "
+            << static_cast<int>(code) << " "
+            << to_string(code)
+            << EndLine;
+}
+
+void Response::write_header(
+    std::ostringstream& out,
+    const headers::Header& header) const
+{
+    if (header.empty())
+        return;
+    header.write(out);
+}
+
+void Response::write_body(std::ostringstream& out) const {
+    out << body;
 }
