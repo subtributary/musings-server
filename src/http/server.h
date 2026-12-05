@@ -54,6 +54,7 @@ namespace musings::http {
         /// - Connection
         /// - Head
         /// - Options
+        /// - Normal paths
         void use_required() {
             use<middleware::Connection>();
             use<middleware::Head>();
