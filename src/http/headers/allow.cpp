@@ -16,7 +16,7 @@ namespace {
     }
 }
 
-void AllowHeader::write(std::ostream& out) const noexcept {
+void AllowHeader::write(std::ostream& out) const {
     out << "Allow: ";
 
     if (values_.empty()) {

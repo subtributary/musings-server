@@ -41,7 +41,7 @@ namespace musings::http::headers {
             return valid_;
         }
 
-        void write(std::ostream& out) const noexcept override {
+        void write(std::ostream& out) const override {
             assert(valid());
             assert(!empty());
             out << "Content-Length: " << value_ << EndLine;

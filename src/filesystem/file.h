@@ -27,6 +27,9 @@ namespace musings::filesystem {
             return path_;
         }
 
+        /// Returns the mime type of the file based on its extension.
+        /// If a mime type mapping is not defined,
+        /// then "application/octet-stream" is returned.
         std::string_view mime_type() const;
 
         std::string read() const;

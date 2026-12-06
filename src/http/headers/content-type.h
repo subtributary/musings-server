@@ -1,7 +1,10 @@
 #pragma once
+#include <cassert>
+
 #include "header.h"
 
 namespace musings::http::headers {
+    /// Header for Content-Type and X-Content-Type-Options.
     class ContentTypeHeader : public Header {
         std::string value_;
 
@@ -28,10 +31,8 @@ namespace musings::http::headers {
             assert(false);
         }
 
-        void write(std::ostream& out) const noexcept override {
-            assert(!empty());
-            // Trust the value since it comes from us and not the user.
-            out << "Content-Type: " << value_ << EndLine;
-        }
+        /// If the header value is set,
+        /// writes both Content-Type and X-Content-Type-Options headers.
+        void write(std::ostream& out) const override;
     };
 }

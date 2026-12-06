@@ -12,6 +12,7 @@ add_executable(musings-tests
     http/middleware/connection.cpp
     http/middleware/head.cpp
     http/middleware/options.cpp
+    http/encoding.cpp
     http/request.cpp
     http/response.cpp
     http/server.cpp

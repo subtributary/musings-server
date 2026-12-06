@@ -28,7 +28,7 @@ namespace musings::http::headers {
             assert(false);
         }
 
-        void write(std::ostream& out) const noexcept override {
+        void write(std::ostream& out) const override {
             assert(!empty());
             out << "Vary: Accept-Language" << EndLine;
         }

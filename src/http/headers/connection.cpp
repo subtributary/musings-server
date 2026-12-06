@@ -18,7 +18,7 @@ void ConnectionHeader::parse(std::string_view value) noexcept {
         valid_ = false;
 }
 
-void ConnectionHeader::write(std::ostream& out) const noexcept {
+void ConnectionHeader::write(std::ostream& out) const {
     assert(valid());
     assert(!empty());
 

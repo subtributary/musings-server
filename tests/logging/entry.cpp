@@ -44,8 +44,8 @@ TEST(EntryTest, WritesFields) {
 
     skip_timestamp(ss);
     EXPECT_EQ(read_line(ss), "[INFO] [test] this is a test");
-    EXPECT_EQ(read_line(ss), " - property 1: value 1");
-    EXPECT_EQ(read_line(ss), " - property 2: value 2");
+    EXPECT_EQ(read_line(ss), "    - property 1: value 1");
+    EXPECT_EQ(read_line(ss), "    - property 2: value 2");
 }
 
 TEST(EntryTest, SanitizesFields) {
@@ -56,5 +56,5 @@ TEST(EntryTest, SanitizesFields) {
 
     skip_timestamp(ss);
     EXPECT_EQ(read_line(ss), "[INFO] [test] this is a test");
-    EXPECT_EQ(read_line(ss), " - \\tab: escape\\n");
+    EXPECT_EQ(read_line(ss), "    - \\tab: escape\\n");
 }

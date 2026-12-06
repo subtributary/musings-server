@@ -4,6 +4,7 @@
 #include "protocol.h"
 #include "headers/allow.h"
 #include "headers/connection.h"
+#include "headers/content-disposition.h"
 #include "headers/content-length.h"
 #include "headers/content-type.h"
 #include "headers/location.h"
@@ -33,6 +34,7 @@ namespace musings::http {
     struct ResponseHeaders {
         headers::AllowHeader allow;
         headers::ConnectionHeader connection;
+        headers::ContentDisposition content_disposition;
         headers::ContentLengthHeader content_length;
         headers::ContentTypeHeader content_type;
         headers::LocationHeader location;
@@ -58,7 +60,10 @@ namespace musings::http {
         /* response helper functions: */
 
         void bad_request(std::string_view message);
+        void ok(std::string_view content, std::string_view content_type);
+        void options();
         void redirect(std::string_view target);
+        void server_error(std::string_view message);
 
     private:
         void write_start_line(std::ostringstream& out) const;

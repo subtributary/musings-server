@@ -40,6 +40,7 @@ asio::awaitable<void> Response::write(SocketWriter& socket) const
 
     write_header(out, headers.allow);
     write_header(out, headers.connection);
+    write_header(out, headers.content_disposition);
     write_header(out, headers.content_length);
     write_header(out, headers.content_type);
     write_header(out, headers.location);
@@ -57,6 +58,21 @@ void Response::bad_request(std::string_view message) {
     headers.content_type = "text/plain";
 }
 
+void Response::ok(std::string_view content, std::string_view content_type) {
+    code = ResponseCode::Ok;
+    body = content;
+    headers.content_length = body.length();
+    headers.content_disposition.set_for(content_type);
+    headers.content_type = content_type;
+}
+
+void Response::options() {
+    code = ResponseCode::Ok;
+    headers.allow.add(headers::AllowHeader::Get);
+    headers.allow.add(headers::AllowHeader::Head);
+    headers.allow.add(headers::AllowHeader::Options);
+}
+
 void Response::redirect(std::string_view target) {
     code = ResponseCode::MovedPermanently;
     body = target;
@@ -65,11 +81,18 @@ void Response::redirect(std::string_view target) {
     headers.location = target;
 }
 
+void Response::server_error(std::string_view message) {
+    code = ResponseCode::InternalServerError;
+    body = message;
+    headers.content_length = body.length();
+    headers.content_type = "text/plain";
+}
+
 void Response::write_start_line(std::ostringstream& out) const {
     out << to_string(protocol) << " "
-            << static_cast<int>(code) << " "
-            << to_string(code)
-            << EndLine;
+        << static_cast<int>(code) << " "
+        << to_string(code)
+        << EndLine;
 }
 
 void Response::write_header(

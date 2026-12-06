@@ -156,6 +156,7 @@ TEST(ResponseTest, SendsHeaders) {
     Response response;
     response.headers.allow.add(headers::AllowHeader::Get);
     response.headers.connection = headers::ConnectionHeader::Close;
+    response.headers.content_disposition = headers::ContentDisposition::Inline;
     response.headers.content_length = 5;
     response.headers.content_type = "text/plain";
     response.headers.location = "/";
@@ -167,8 +168,10 @@ TEST(ResponseTest, SendsHeaders) {
         "HTTP/1.0 200 OK\r\n"
         "Allow: GET\r\n"
         "Connection: close\r\n"
+        "Content-Disposition: inline\r\n"
         "Content-Length: 5\r\n"
         "Content-Type: text/plain\r\n"
+        "X-Content-Type-Options: nosniff\r\n"
         "Location: /\r\n"
         "\r\n");
 }
@@ -177,12 +180,14 @@ TEST(ResponseTest, ClearedHeadersNotSent) {
     Response response;
     response.headers.allow.add(headers::AllowHeader::Get);
     response.headers.connection = headers::ConnectionHeader::Close;
+    response.headers.content_disposition = headers::ContentDisposition::Inline;
     response.headers.content_length = 5;
     response.headers.content_type = "text/plain";
     response.headers.location = "/";
 
     response.headers.allow.clear();
     response.headers.connection.clear();
+    response.headers.content_disposition.clear();
     response.headers.content_length.clear();
     response.headers.content_type.clear();
     response.headers.location.clear();
@@ -221,8 +226,55 @@ TEST(ResponseTest, BadRequest) {
         "HTTP/1.0 400 Bad Request\r\n"
         "Content-Length: 7\r\n"
         "Content-Type: text/plain\r\n"
+        "X-Content-Type-Options: nosniff\r\n"
         "\r\n"
         "message");
+}
+
+TEST(ResponseTest, OkWithAttachment) {
+    Response response;
+    response.ok("binary", "application/octet-stream");
+
+    MockSocketWriter out;
+    wait(response.write(out));
+
+    ASSERT_EQ(out.data(),
+        "HTTP/1.0 200 OK\r\n"
+        "Content-Disposition: attachment\r\n"
+        "Content-Length: 6\r\n"
+        "Content-Type: application/octet-stream\r\n"
+        "X-Content-Type-Options: nosniff\r\n"
+        "\r\n"
+        "binary");
+}
+
+TEST(ResponseTest, OkWithHtml) {
+    Response response;
+    response.ok("<!doctype html><title>x</title>", "text/html");
+
+    MockSocketWriter out;
+    wait(response.write(out));
+
+    ASSERT_EQ(out.data(),
+        "HTTP/1.0 200 OK\r\n"
+        "Content-Length: 31\r\n"
+        "Content-Type: text/html\r\n"
+        "X-Content-Type-Options: nosniff\r\n"
+        "\r\n"
+        "<!doctype html><title>x</title>");
+}
+
+TEST(ResponseTest, Options) {
+    Response response;
+    response.options();
+
+    MockSocketWriter out;
+    wait(response.write(out));
+
+    ASSERT_EQ(out.data(),
+        "HTTP/1.0 200 OK\r\n"
+        "Allow: GET, HEAD, OPTIONS\r\n"
+        "\r\n");
 }
 
 TEST(ResponseTest, Redirect) {
@@ -236,6 +288,7 @@ TEST(ResponseTest, Redirect) {
         "HTTP/1.0 301 Moved Permanently\r\n"
         "Content-Length: 6\r\n"
         "Content-Type: text/plain\r\n"
+        "X-Content-Type-Options: nosniff\r\n"
         "Location: target\r\n"
         "\r\n"
         "target");

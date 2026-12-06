@@ -28,7 +28,7 @@ namespace musings::http::headers {
         virtual bool valid() const noexcept { return true; }
 
         /// If the header is set, writes the header line including CRLF.
-        virtual void write(std::ostream& out) const noexcept = 0;
+        virtual void write(std::ostream& out) const = 0;
 
     protected:
         static constexpr auto EndLine = "\r\n";

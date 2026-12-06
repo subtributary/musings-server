@@ -13,11 +13,14 @@ add_library(musings_http
     http/headers/accept-language.cpp
     http/headers/allow.cpp
     http/headers/connection.cpp
+    http/headers/content-disposition.cpp
     http/headers/content-length.cpp
+    http/headers/content-type.cpp
     http/headers/header.cpp
     http/middleware/connection.cpp
     http/middleware/head.cpp
     http/middleware/options.cpp
+    http/encoding.cpp
     http/exceptions.cpp
     http/request.cpp
     http/response.cpp

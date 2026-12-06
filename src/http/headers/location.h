@@ -32,7 +32,7 @@ namespace musings::http::headers {
             assert(false);
         }
 
-        void write(std::ostream& out) const noexcept override {
+        void write(std::ostream& out) const override {
             assert(!empty());
             // Trust the value since it comes from us and not the user.
             out << "Location: " << value_ << EndLine;

@@ -33,7 +33,7 @@ namespace musings::http::headers {
         ///
         /// The write method is used to output HTTP responses,
         /// but this header will only be used for requests.
-        void write(std::ostream& out) const noexcept override {
+        void write(std::ostream& out) const override {
             assert(false);
         }
 

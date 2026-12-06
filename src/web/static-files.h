@@ -5,9 +5,13 @@
 #include "../filesystem/root.h"
 
 namespace musings::web {
-    /// Route for static files when the URI has a specific prefix.
-    /// The relative file path is the URI minus the prefix.
-    class StaticFiles : public web::Route {
+    /// Route for static files.
+    ///
+    /// When the URI has a matching prefix,
+    /// this route attempts to serve the file at the calculated file path.
+    /// The file path is the URI without its prefix appended to the root.
+    /// If the file does not exist, then this route does nothing.
+    class StaticFiles : public Route {
         std::string prefix_;
         filesystem::Root root_;
 
