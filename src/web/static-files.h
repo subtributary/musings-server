@@ -18,8 +18,20 @@ namespace musings::web {
     public:
         StaticFiles(std::string_view prefix, filesystem::Root root);
 
-        bool handle(
+    protected:
+        bool handle_get(
             http::Response& response,
             const http::Request& request) override;
+        bool handle_head(
+            http::Response& response,
+            const http::Request& request) override;
+        bool handle_options(
+            http::Response& response,
+            const http::Request& request) override;
+
+    private:
+        bool matches_route(const http::Request& request);
+        std::optional<filesystem::File> find_file(
+            const http::Request& request);
     };
 }

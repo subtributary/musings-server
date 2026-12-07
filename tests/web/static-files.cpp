@@ -16,9 +16,9 @@ TEST(StaticFiles, WhenPrefixMatches) {
     Request request;
     request.method = RequestMethod::Get;
     request.target = Uri("/_css/main.css");
-    Response response;
     StaticFiles subject("/_", Root(fs, "/_theme"));
 
+    Response response;
     bool handled = subject.handle(response, request);
 
     EXPECT_TRUE(handled);
@@ -32,9 +32,9 @@ TEST(StaticFiles, WhenPrefixDoesNotMatch) {
     Request request;
     request.method = RequestMethod::Get;
     request.target = Uri("/path");
-    Response response;
     StaticFiles subject("/_", Root(fs, "/_theme"));
 
+    Response response;
     bool handled = subject.handle(response, request);
 
     EXPECT_FALSE(handled);
@@ -46,9 +46,9 @@ TEST(StaticFiles, WhenFileNotFound) {
     Request request;
     request.method = RequestMethod::Get;
     request.target = Uri("/path");
-    Response response;
     StaticFiles subject("/", Root(fs, "/"));
 
+    Response response;
     bool handled = subject.handle(response, request);
 
     EXPECT_FALSE(handled);
@@ -60,13 +60,10 @@ TEST(StaticFiles, WhenFileTooLarge) {
     Request request;
     request.method = RequestMethod::Get;
     request.target = Uri("/large.txt");
-    Response response;
     StaticFiles subject("/", Root(fs, "/"));
 
-    bool handled = subject.handle(response, request);
-
-    EXPECT_TRUE(handled);
-    EXPECT_EQ(response.code, ResponseCode::InternalServerError);
+    Response response;
+    EXPECT_THROW(subject.handle(response, request), std::runtime_error);
 }
 
 TEST(StaticFiles, WhenMethodGet) {
@@ -75,9 +72,9 @@ TEST(StaticFiles, WhenMethodGet) {
     Request request;
     request.method = RequestMethod::Get;
     request.target = Uri("/hello.txt");
-    Response response;
     StaticFiles subject("/", Root(fs, "/"));
 
+    Response response;
     bool handled = subject.handle(response, request);
 
     EXPECT_TRUE(handled);
@@ -91,9 +88,9 @@ TEST(StaticFiles, WhenMethodHead) {
     Request request;
     request.method = RequestMethod::Head;
     request.target = Uri("/hello.txt");
-    Response response;
     StaticFiles subject("/", Root(fs, "/"));
 
+    Response response;
     bool handled = subject.handle(response, request);
 
     EXPECT_TRUE(handled);
@@ -108,9 +105,9 @@ TEST(StaticFiles, WhenMethodOptions) {
     Request request;
     request.method = RequestMethod::Options;
     request.target = Uri("/hello.txt");
-    Response response;
     StaticFiles subject("/", Root(fs, "/"));
 
+    Response response;
     bool handled = subject.handle(response, request);
 
     EXPECT_TRUE(handled);

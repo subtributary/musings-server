@@ -7,14 +7,30 @@ using namespace musings::web;
 
 namespace {
     struct HandleRequest : Route {
-        bool handle(Response& response, const Request& request) override {
-            response.body = "handled";
+    protected:
+        bool handle_get(Response& response, const Request& request) override {
+            response.ok("handled", "example/example");
+            return true;
+        }
+        bool handle_head(Response& response, const Request& request) override {
+            response.ok("", "example/example");
+            return true;
+        }
+        bool handle_options(Response& response, const Request& request) override {
+            response.options();
             return true;
         }
     };
 
     struct IgnoreRequest : Route {
-        bool handle(Response& response, const Request& request) override {
+    protected:
+        bool handle_get(Response& response, const Request& request) override {
+            return false;
+        }
+        bool handle_head(Response& response, const Request& request) override {
+            return false;
+        }
+        bool handle_options(Response& response, const Request& request) override {
             return false;
         }
     };
@@ -22,8 +38,9 @@ namespace {
 
 TEST(RouterTest, NoRoutes) {
     Router router;
-
     Request request;
+    request.method = RequestMethod::Get;
+
     Response response;
     router.handle(response, request);
 
@@ -33,8 +50,9 @@ TEST(RouterTest, NoRoutes) {
 TEST(RouterTest, WhenRouteHandlesRequest) {
     Router router;
     router.add<HandleRequest>();
-
     Request request;
+    request.method = RequestMethod::Get;
+
     Response response;
     router.handle(response, request);
 
@@ -45,8 +63,9 @@ TEST(RouterTest, WhenRouteHandlesRequest) {
 TEST(RouterTest, WhenRouteIgnoresRequest) {
     Router router;
     router.add<IgnoreRequest>();
-
     Request request;
+    request.method = RequestMethod::Get;
+
     Response response;
     router.handle(response, request);
 
