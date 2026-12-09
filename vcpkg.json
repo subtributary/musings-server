@@ -14,5 +14,8 @@
   }, {
     "name" : "asio",
     "version>=" : "1.32.0"
+  }, {
+    "name" : "md4c",
+    "version>=" : "0.6.0"
   } ]
 }

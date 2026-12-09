@@ -36,6 +36,7 @@ int main(int argc, char** argv) {
         http::Server server(config.bind_address, config.bind_port);
         server.use<web::Router>()
             ->add<web::StaticFiles>("/_assets/", assets_root)
+            ->add<PostViewer>(content_root)
             ->add<web::StaticFiles>("/", content_root);
 
         info("Starting server.");

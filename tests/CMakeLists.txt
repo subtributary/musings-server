@@ -19,6 +19,7 @@ add_executable(musings-tests
     http/uri.cpp
     logging/entry.cpp
     logging/sanitized.cpp
+    markdown/frontmatter.cpp
     web/router.cpp
     web/static-files.cpp
     config.cpp
@@ -27,6 +28,7 @@ target_link_libraries(musings-tests PRIVATE
     musings_filesystem
     musings_http
     musings_logging
+    musings_markdown
     musings_web
     musings_root)
 target_link_libraries(musings-tests PRIVATE GTest::gmock_main)

@@ -61,21 +61,11 @@ bool StaticFiles::matches_route(const http::Request& request) {
 std::optional<musings::filesystem::File> StaticFiles::find_file(
     const http::Request& request)
 {
-    auto path = request.target.path();
+    std::string path = request.target.path();
 
     // This always passes after a matches_route call.
     assert(path.length() >= prefix_.length());
 
-    auto file = root_.find(path.substr(prefix_.length()));
-    if (!file.has_value())
-        return std::nullopt;
-
-    if (file->size() > filesystem::File::max_size) {
-        error("Refusing to read file because it is too large.")
-            .field("path", path);
-        throw std::runtime_error("file is too large");
-    }
-
-    return file;
+    return root_.find(path.substr(prefix_.length()));
 }
 

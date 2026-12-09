@@ -1,5 +1,6 @@
 find_package(asio CONFIG REQUIRED)
 find_package(cxxopts CONFIG REQUIRED)
+find_package(md4c CONFIG REQUIRED)
 find_package(nlohmann_json CONFIG REQUIRED)
 
 add_library(musings_filesystem
@@ -36,6 +37,11 @@ add_library(musings_logging
     logging/entry.cpp
     logging/logging.cpp
 )
+
+add_library(musings_markdown
+    markdown/frontmatter.cpp
+)
+target_link_libraries(musings_markdown PUBLIC md4c:md4c)
 
 add_library(musings_web
     web/router.cpp
