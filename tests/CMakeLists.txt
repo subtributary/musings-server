@@ -20,6 +20,7 @@ add_executable(musings-tests
     logging/entry.cpp
     logging/sanitized.cpp
     markdown/frontmatter.cpp
+    markdown/markdown.cpp
     web/router.cpp
     web/static-files.cpp
     config.cpp

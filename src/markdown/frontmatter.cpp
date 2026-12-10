@@ -1,41 +1,53 @@
 #include "frontmatter.h"
 
-using namespace musings::markdown;
+namespace {
+    struct LineReader {
+        std::string_view input;
+        std::size_t pos = 0;
+        std::size_t line_start, line_end;
 
-std::pair<std::string_view, std::string_view> Frontmatter::split(
-    std::string_view input)
-{
-    std::size_t frontmatter_start;
-    if (input.starts_with("---\r"))
-        frontmatter_start = 4;
-    else if (input.starts_with("---\r\n"))
-        frontmatter_start = 5;
-    else
+        bool eof() const {
+            return pos >= input.size();
+        }
+
+        std::string_view read() {
+            line_start = pos;
+            line_end = pos = input.find('\n', pos);
+            if (pos == std::string_view::npos) {
+                line_end = pos = input.size();
+                return input.substr(line_start);
+            }
+
+            ++pos; // consume newline.
+
+            std::size_t line_length = line_end - line_start;
+            std::string_view line = input.substr(line_start, line_length);
+            if (line.ends_with('\r')) {
+                --line_end;
+                line.remove_suffix(1);
+            }
+
+            return line;
+        }
+    };
+}
+
+std::pair<std::string_view, std::string_view>
+musings::markdown::split_frontmatter(std::string_view input) {
+    LineReader reader{ .input = input };
+    if (reader.read() != "---")
         return {{}, input};
 
-    std::size_t line_start = frontmatter_start;
-    while (line_start <= input.size()) {
-        std::size_t line_end = input.find('\n', line_start);
-
-        // last line of input
-        if (line_end == std::string_view::npos) {
-            auto line = input.substr(line_start);
-            if (line != "---" && line != "...")
-                return {{}, input}; // No close? No frontmatter.
-            return {input.substr(frontmatter_start, line_start), {}};
-        }
-
-        auto line = input.substr(line_start, line_end - line_start);
-        if (!line.empty() && line.back() == '\r')
-            line.remove_suffix(1);
-
+    std::size_t fm_start = reader.pos;
+    std::size_t fm_end = fm_start;
+    while (!reader.eof()) {
+        auto line = reader.read();
         if (line == "---" || line == "...") {
-            auto frontmatter = input.substr(frontmatter_start, line_start);
-            auto markdown = input.substr(line_end + 1);
-            return {frontmatter, markdown};
+            auto frontmatter = input.substr(fm_start, fm_end - fm_start);
+            auto content = input.substr(reader.pos);
+            return {frontmatter, content};
         }
-
-        line_start = line_end + 1;
+        fm_end = reader.line_end;
     }
 
     return {{}, input};

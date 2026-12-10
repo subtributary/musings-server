@@ -4,46 +4,52 @@
 
 using namespace musings::markdown;
 
-TEST(FrontmatterSplitTest, Empty) {
-    auto [fm, md] = Frontmatter::split("");
-    ASSERT_EQ(fm, "");
-    ASSERT_EQ(md, "");
+TEST(SplitFrontmatterTest, Empty) {
+    auto [fm, md] = split_frontmatter("");
+    EXPECT_EQ(fm, "");
+    EXPECT_EQ(md, "");
 }
 
-TEST(FrontmatterSplitTest, MarkdownOnly) {
-    auto [fm, md] = Frontmatter::split("Hello");
-    ASSERT_EQ(fm, "");
-    ASSERT_EQ(md, "Hello");
+TEST(SplitFrontmatterTest, MarkdownOnly) {
+    auto [fm, md] = split_frontmatter("Hello");
+    EXPECT_EQ(fm, "");
+    EXPECT_EQ(md, "Hello");
 }
 
-TEST(FrontmatterSplitTest, FrontmatterOnly) {
-    auto [fm, md] = Frontmatter::split("---\nfm\n---");
-    ASSERT_EQ(fm, "fm");
-    ASSERT_EQ(md, "");
+TEST(SplitFrontmatterTest, FrontmatterOnly) {
+    auto [fm, md] = split_frontmatter("---\nfm\n---");
+    EXPECT_EQ(fm, "fm");
+    EXPECT_EQ(md, "");
 }
 
-TEST(FrontmatterSplitTest, AlternateFrontmatterEnding) {
-    auto [fm, md] = Frontmatter::split("---\nfm\n...");
-    ASSERT_EQ(fm, "fm");
-    ASSERT_EQ(md, "");
+TEST(SplitFrontmatterTest, AlternateFrontmatterEnding) {
+    auto [fm, md] = split_frontmatter("---\nfm\n...");
+    EXPECT_EQ(fm, "fm");
+    EXPECT_EQ(md, "");
 }
 
-TEST(FrontmatterSplitTest, FrontmatterAndEmptyMarkdown) {
-    auto [fm, md] = Frontmatter::split("---\nfm\n---\n");
-    ASSERT_EQ(fm, "fm");
-    ASSERT_EQ(md, "");
+TEST(SplitFrontmatterTest, FrontmatterAndEmptyMarkdown) {
+    auto [fm, md] = split_frontmatter("---\nfm\n---\n");
+    EXPECT_EQ(fm, "fm");
+    EXPECT_EQ(md, "");
 }
 
-TEST(FrontmatterSplitTest, UnterminatedFrontmatter) {
-    auto [fm, md] = Frontmatter::split("---\nfm\n");
-    ASSERT_EQ(fm, "");
-    ASSERT_EQ(md, "---\nfm\n");
+TEST(SplitFrontmatterTest, UnterminatedFrontmatter) {
+    auto [fm, md] = split_frontmatter("---\nfm\n");
+    EXPECT_EQ(fm, "");
+    EXPECT_EQ(md, "---\nfm\n");
 }
 
-TEST(FrontmatterSplitTest, FrontmatterAndMarkdown) {
-    auto [fm, md] = Frontmatter::split("---\nfm\n---\nmd");
-    ASSERT_EQ(fm, "fm");
-    ASSERT_EQ(md, "md");
+TEST(SplitFrontmatterTest, FrontmatterAndMarkdown) {
+    auto [fm, md] = split_frontmatter("---\nfm\n---\nmd");
+    EXPECT_EQ(fm, "fm");
+    EXPECT_EQ(md, "md");
+}
+
+TEST(SplitFrontmatterTest, FrontmatterAndMarkdownCrLf) {
+    auto [fm, md] = split_frontmatter("---\r\nfm\r\n---\r\nmd");
+    EXPECT_EQ(fm, "fm");
+    EXPECT_EQ(md, "md");
 }
 
 

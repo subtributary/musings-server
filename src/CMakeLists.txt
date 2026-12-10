@@ -39,9 +39,11 @@ add_library(musings_logging
 )
 
 add_library(musings_markdown
+    markdown/entities.cpp
     markdown/frontmatter.cpp
+    markdown/markdown.cpp
 )
-target_link_libraries(musings_markdown PUBLIC md4c:md4c)
+target_link_libraries(musings_markdown PUBLIC md4c::md4c)
 
 add_library(musings_web
     web/router.cpp
