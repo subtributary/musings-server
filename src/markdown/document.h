@@ -3,7 +3,7 @@
 
 namespace musings::markdown {
     struct Document {
-        std::string content_html;
+        std::string html;
 
         std::string title;
 

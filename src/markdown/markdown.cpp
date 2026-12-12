@@ -5,6 +5,7 @@
 #include <unordered_map>
 
 #include "entities.h"
+#include "logging.h"
 
 using namespace musings::markdown;
 
@@ -21,43 +22,75 @@ namespace {
         int image_nesting_level = 0;
     };
 
-    std::string escape_attribute(std::string_view sv) {
-        // The `escape_text` function is also valid for attributes,
-        // but I want to be precise in what needs to be escaped.
-        // Attributes require fewer characters to be escaped than text does.
+    /// HTML-escapes text coming from valid Markdown.
+    std::string escape(std::string_view text) {
+        // Only escape characters that are valid text in Markdown but not HTML.
+        //
+        // Of note is the ampersand, which is normally escaped in HTML.
+        // Its syntax and semantics are the same in Commonmark and HTML,
+        // so it intentionally falls through here to keep its meaning.
         std::string result;
-        for (unsigned char c : sv) {
+        for (unsigned char c : text) {
             switch (c) {
-                case '&': result += "&amp;"; break;
-                case '\'': result += "&#39;"; break;
-                case '"': result += "&quot;"; break;
-                default: result += c; break;
-            }
-        }
-        return result;
-    }
-
-    std::string escape_url_attribute(std::string_view sv) {
-        // There is no syntax difference between attributes and url attributes.
-        // Normally, urls are validated to prevent malicious values,
-        // but we trust the user since they are the website creator.
-        // The functions are separate to facilitate potential future changes.
-        return escape_attribute(sv);
-    }
-
-    std::string escape_text(std::string_view sv) {
-        std::string result;
-        for (unsigned char c : sv) {
-            switch (c) {
+                case '\0': result += "\ufffd"; break;
                 case '<': result += "&lt;"; break;
                 case '>': result += "&gt;"; break;
-                case '&': result += "&amp;"; break;
                 case '\'': result += "&#39;"; break;
                 case '"': result += "&quot;"; break;
                 default: result += c; break;
             }
         }
         return result;
+    }
+
+    /// Resolves a character reference such as `&amp;` or `&#41;`.
+    /// If the reference is invalid, it is returned untransformed.
+    std::string resolve(std::string_view reference) {
+        if (reference.starts_with("&#") && reference.ends_with(';')) {
+            if (reference.length() < 4)
+                return std::string{reference};
+            const char* start = reference.data() + 2;
+            const char* end = reference.data() + reference.size() - 1;
+
+            int base = 10;
+            if (*start == 'x' || *start == 'X') {
+                start++;
+                base = 16;
+            }
+
+            std::uint32_t cp;
+            auto [ptr, ec] = std::from_chars(start, end, cp, base);
+            if (ec != std::errc{} || ptr != end)
+                return std::string{reference};
+
+            std::string result;
+            if (cp <= 0x7F) {
+                result.push_back(static_cast<char>(cp));
+            } else if (cp <= 0x7FF) {
+                result.push_back(static_cast<char>(0xC0 | (cp >> 6)));
+                result.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
+            } else if (cp <= 0xFFFF) {
+                if (cp >= 0xD800 && cp <= 0xDFFF) // UTF-16 surrogate halves
+                    return std::string{reference};
+                result.push_back(static_cast<char>(0xE0 | (cp >> 12)));
+                result.push_back(static_cast<char>(0x80 | ((cp >> 6) & 0x3F)));
+                result.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
+            } else if (cp <= 0x10FFFF) {
+                result.push_back(static_cast<char>(0xF0 | (cp >> 18)));
+                result.push_back(static_cast<char>(0x80 | ((cp >> 12) & 0x3F)));
+                result.push_back(static_cast<char>(0x80 | ((cp >> 6) & 0x3F)));
+                result.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
+            } else {
+                return std::string{reference};
+            }
+            return result;
+        }
+
+        auto value = lookup_entity(reference);
+        if (value != std::string_view{})
+            return std::string{value};
+
+        return std::string{reference};
     }
 
     /// Alternative to a bunch of `static_cast`s from `userdata`.
@@ -95,24 +128,24 @@ namespace {
     };
 
     void on_enter_admonition(Context* c, const MD_BLOCK_ADMONITION_DETAIL* d) {
-        c->document.content_html.append(std::format(
+        c->document.html.append(std::format(
             "<div class='admonition admonition-{}'>",
-            escape_attribute({d->type.text, d->type.size})));
+            escape({d->type.text, d->type.size})));
     }
 
     void on_enter_code(Context* c, const MD_BLOCK_CODE_DETAIL* d) {
         if (d->lang.text == nullptr) {
-            c->document.content_html.append("<pre><code>");
+            c->document.html.append("<pre><code>");
             return;
         }
 
-        c->document.content_html.append(std::format(
+        c->document.html.append(std::format(
             "<pre><code class='language-{}'>",
-            escape_attribute({d->lang.text, d->lang.size})));
+            escape({d->lang.text, d->lang.size})));
     }
 
     void on_enter_footnote_def(Context* c, const MD_BLOCK_FOOTNOTE_DEF_DETAIL* d) {
-        c->document.content_html.append(std::format(
+        c->document.html.append(std::format(
             "<li class='footnote' id='footnote-{}'>",
             d->id));
     }
@@ -123,17 +156,17 @@ namespace {
             return;
         }
 
-        c->document.content_html.append(std::format("<h{}>",  d->level));
+        c->document.html.append(std::format("<h{}>",  d->level));
     }
 
     void on_exit_h(Context* c, const MD_BLOCK_H_DETAIL* d) {
         if (!c->in_title)
-            c->document.content_html.append(std::format("</h{}>", d->level));
+            c->document.html.append(std::format("</h{}>", d->level));
         c->in_title = false;
     }
 
     void on_enter_ol(Context* c, const MD_BLOCK_OL_DETAIL* d) {
-        c->document.content_html.append(std::format(
+        c->document.html.append(std::format(
             "<ol start='{}'>",
             d->start));
     }
@@ -144,12 +177,12 @@ namespace {
             c->in_first_paragraph = true;
         }
 
-        c->document.content_html.append("<p>");
+        c->document.html.append("<p>");
     }
 
     void on_exit_p(Context* c) {
         c->in_first_paragraph = false;
-        c->document.content_html.append("</p>");
+        c->document.html.append("</p>");
     }
 
     int on_enter_block(MD_BLOCKTYPE type, void* detail, void* userdata) {
@@ -165,7 +198,7 @@ namespace {
             case MD_BLOCK_P: on_enter_p(ctx); break;
             default:
                 if (auto m = block_mappings.find(type); m != block_mappings.end())
-                    ctx->document.content_html.append(m->second.enter);
+                    ctx->document.html.append(m->second.enter);
                 break;
         }
 
@@ -185,7 +218,7 @@ namespace {
             case MD_BLOCK_P: on_exit_p(ctx); break;
             default:
                 if (auto m = block_mappings.find(type); m != block_mappings.end())
-                    ctx->document.content_html.append(m->second.exit);
+                    ctx->document.html.append(m->second.exit);
                 break;
         }
 
@@ -207,50 +240,49 @@ namespace {
         std::string_view title{d->title.text, d->title.size};
 
         if (title.empty()) {
-            c->document.content_html.append(std::format(
+            c->document.html.append(std::format(
                 "<a href='{}'>",
-                escape_url_attribute(href)));
+                escape(href)));
             return;
         }
 
-        c->document.content_html.append(std::format(
+        c->document.html.append(std::format(
             "<a href='{}' title='{}'>",
-            escape_url_attribute(href),
-            escape_attribute(title)));
+            escape(href),
+            escape(title)));
     }
 
     void on_enter_footnote_ref(Context* c, const MD_SPAN_FOOTNOTE_REF_DETAIL* d) {
-        c->document.content_html.append(std::format(
+        c->document.html.append(std::format(
             "<sup><a"
                 " class='footnote-reference'"
                 " href='#footnote-{}'"
-                " id='footnote-reference-{}'"
+                " id='footnote-reference-{}-{}'"
             ">{}</a></sup>",
-            d->id, d->id, d->id));
+            d->id, d->id, d->ref_id, d->id));
     }
 
     void on_enter_img(Context* c, const MD_SPAN_IMG_DETAIL* d) {
-        c->image_nesting_level++;
+        if (c->image_nesting_level++ != 0)
+            return;
 
-        // Leave the tag open because the following text goes into `alt`.
-        c->document.content_html.append(std::format(
+        // Leave the tag open because the succeeding text goes into `alt`.
+        c->document.html.append(std::format(
             "<img src='{}' alt='",
-            escape_url_attribute({d->src.text, d->src.size})));
+            escape({d->src.text, d->src.size})));
     }
 
     void on_leave_img(Context* c, const MD_SPAN_IMG_DETAIL* d) {
-        c->image_nesting_level--;
+        if (--c->image_nesting_level != 0)
+            return;
 
-        std::string_view title{d->title.text, d->title.size};
-
-        if (title.empty()) {
-            c->document.content_html.append("'>");
+        if (d->title.size == 0) {
+            c->document.html.append("'>");
             return;
         }
 
-        c->document.content_html.append(std::format(
-            "' title='{}'>",
-            escape_attribute(title)));
+        std::string_view title{d->title.text, d->title.size};
+        c->document.html.append(std::format("' title='{}'>", escape(title)));
     }
 
     int on_enter_span(MD_SPANTYPE type, void* detail, void* userdata) {
@@ -271,7 +303,7 @@ namespace {
             case MD_SPAN_FOOTNOTE_REF: on_enter_footnote_ref(ctx, d.footnote_ref); break;
             default:
                 if (auto m = span_mappings.find(type); m != span_mappings.end())
-                    ctx->document.content_html.append(m->second.enter);
+                    ctx->document.html.append(m->second.enter);
                 break;
         }
 
@@ -294,7 +326,7 @@ namespace {
             case MD_SPAN_IMG: on_leave_img(ctx, d.img); break;
             default:
                 if (auto m = span_mappings.find(type); m != span_mappings.end())
-                    ctx->document.content_html.append(m->second.exit);
+                    ctx->document.html.append(m->second.exit);
                 break;
         }
 
@@ -311,23 +343,24 @@ namespace {
             ctx->document.summary.append(" ");
 
         if (hard && ctx->image_nesting_level == 0)
-            ctx->document.content_html.append("<br>");
+            ctx->document.html.append("<br>");
         else
-            ctx->document.content_html.append(" ");
+            ctx->document.html.append(" ");
     }
 
     void on_entity(Context* ctx, std::string_view name) {
-        std::string_view value;
-        if (ctx->in_title || ctx->in_first_paragraph)
-            value = lookup_entity({name.data(), name.size()});
-
-        if (ctx->in_title)
+        if (ctx->in_title) {
+            auto value = resolve({name.data(), name.size()});
             ctx->document.title.append(value);
+            return;
+        }
 
-        if (ctx->in_first_paragraph)
+        if (ctx->in_first_paragraph) {
+            auto value = resolve({name.data(), name.size()});
             ctx->document.summary.append(value);
+        }
 
-        ctx->document.content_html.append(name);
+        ctx->document.html.append(name);
     }
 
     void on_text(Context* ctx, std::string_view text) {
@@ -339,10 +372,7 @@ namespace {
         if (ctx->in_first_paragraph)
             ctx->document.summary.append(text);
 
-        if (ctx->image_nesting_level > 0)
-            ctx->document.content_html.append(escape_attribute(text));
-        else
-            ctx->document.content_html.append(escape_text(text));
+        ctx->document.html.append(escape(text));
     }
 
     int on_text(
@@ -351,12 +381,13 @@ namespace {
         MD_SIZE size,
         void* userdata)
     {
+        using namespace std::string_view_literals;
         auto ctx = static_cast<Context*>(userdata);
 
         switch (type) {
             case MD_TEXT_BR: on_break(ctx, true); break;
             case MD_TEXT_SOFTBR: on_break(ctx, false); break;
-            case MD_TEXT_NULLCHAR: on_text(ctx, "\ufffd"); break;
+            case MD_TEXT_NULLCHAR: on_text(ctx, "\ufffd"sv); break;
             case MD_TEXT_ENTITY: on_entity(ctx, {text, size}); break;
             default: on_text(ctx, {text, size}); break;
         }
@@ -366,6 +397,12 @@ namespace {
 }
 
 Document musings::markdown::parse_markdown(std::string_view input) {
+    // A much smaller limit is enforced by musings::filesystem,
+    // so this condition will never be true in the final program.
+    // That broader scope should not be considered here, so enforce a limit:
+    if (input.size() > std::numeric_limits<MD_SIZE>::max())
+        throw std::length_error("input size is too large to parse");
+
     MD_PARSER parser = {
         .abi_version = 0,
         .flags = MD_DIALECT_COMMONMARK
@@ -386,7 +423,11 @@ Document musings::markdown::parse_markdown(std::string_view input) {
 
     Context context;
 
-    md_parse(input.data(), input.size(), &parser, &context);
+    if (md_parse(input.data(), input.size(), &parser, &context) != 0) {
+        error("The markdown file could not be parsed.")
+            .field("document.title", context.document.title);
+        throw std::runtime_error("markdown could not be parsed");
+    }
 
     return context.document;
 }

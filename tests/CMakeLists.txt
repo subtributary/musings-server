@@ -19,6 +19,7 @@ add_executable(musings-tests
     http/uri.cpp
     logging/entry.cpp
     logging/sanitized.cpp
+    markdown/entities.cpp
     markdown/frontmatter.cpp
     markdown/markdown.cpp
     web/router.cpp
