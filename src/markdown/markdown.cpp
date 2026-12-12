@@ -22,15 +22,42 @@ namespace {
     };
 
     std::string escape_attribute(std::string_view sv) {
-        return "";
+        // The `escape_text` function is also valid for attributes,
+        // but I want to be precise in what needs to be escaped.
+        // Attributes require fewer characters to be escaped than text does.
+        std::string result;
+        for (unsigned char c : sv) {
+            switch (c) {
+                case '&': result += "&amp;"; break;
+                case '\'': result += "&#39;"; break;
+                case '"': result += "&quot;"; break;
+                default: result += c; break;
+            }
+        }
+        return result;
     }
 
     std::string escape_url_attribute(std::string_view sv) {
-        return "";
+        // There is no syntax difference between attributes and url attributes.
+        // Normally, urls are validated to prevent malicious values,
+        // but we trust the user since they are the website creator.
+        // The functions are separate to facilitate potential future changes.
+        return escape_attribute(sv);
     }
 
     std::string escape_text(std::string_view sv) {
-        return "";
+        std::string result;
+        for (unsigned char c : sv) {
+            switch (c) {
+                case '<': result += "&lt;"; break;
+                case '>': result += "&gt;"; break;
+                case '&': result += "&amp;"; break;
+                case '\'': result += "&#39;"; break;
+                case '"': result += "&quot;"; break;
+                default: result += c; break;
+            }
+        }
+        return result;
     }
 
     /// Alternative to a bunch of `static_cast`s from `userdata`.
@@ -58,6 +85,7 @@ namespace {
         MAPPING(MD_BLOCK_ADMONITION, "<div>", "</div>"),
         MAPPING(MD_BLOCK_CODE, "<pre><code>", "</code></pre>"),
         MAPPING(MD_BLOCK_DOC, "<article>", "</article>"),
+        MAPPING(MD_BLOCK_FOOTNOTE_DEF, "<li>", "</li>"),
         MAPPING(MD_BLOCK_FOOTNOTE_DEF_SECTION, "<section class='footnotes'><ol>", "</ol></section>"),
         MAPPING(MD_BLOCK_HR, "<hr>", ""),
         MAPPING(MD_BLOCK_LI, "<li>", "</li>"),
@@ -99,8 +127,9 @@ namespace {
     }
 
     void on_exit_h(Context* c, const MD_BLOCK_H_DETAIL* d) {
+        if (!c->in_title)
+            c->document.content_html.append(std::format("</h{}>", d->level));
         c->in_title = false;
-        c->document.content_html.append(std::format("</h{}>", d->level));
     }
 
     void on_enter_ol(Context* c, const MD_BLOCK_OL_DETAIL* d) {
@@ -110,7 +139,7 @@ namespace {
     }
 
     void on_enter_p(Context* c) {
-        if (c->seen_first_paragraph) {
+        if (!c->seen_first_paragraph) {
             c->seen_first_paragraph = true;
             c->in_first_paragraph = true;
         }
@@ -140,8 +169,9 @@ namespace {
                 break;
         }
 
-        // Do not expect the title after the first block.
-        ctx->expect_title = false;
+        // Do not expect the title after the first block in the document.
+        if (type != MD_BLOCK_DOC)
+            ctx->expect_title = false;
 
         return 0;
     }
@@ -264,7 +294,7 @@ namespace {
             case MD_SPAN_IMG: on_leave_img(ctx, d.img); break;
             default:
                 if (auto m = span_mappings.find(type); m != span_mappings.end())
-                    ctx->document.content_html.append(m->second.enter);
+                    ctx->document.content_html.append(m->second.exit);
                 break;
         }
 
