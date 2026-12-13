@@ -21,6 +21,7 @@ add_executable(musings-tests
     logging/sanitized.cpp
     markdown/entities.cpp
     markdown/frontmatter.cpp
+    markdown/line-reader.cpp
     markdown/markdown.cpp
     web/router.cpp
     web/static-files.cpp
