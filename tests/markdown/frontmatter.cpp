@@ -4,6 +4,54 @@
 
 using namespace musings::markdown;
 
+TEST(ParseFrontmatterTest, Empty) {
+    auto result = parse_frontmatter("");
+    EXPECT_TRUE(result.title.empty());
+    EXPECT_TRUE(result.summary.empty());
+}
+
+TEST(ParseFrontmatterTest, UnknownProperty) {
+    auto result = parse_frontmatter("unknown: applesauce");
+    EXPECT_TRUE(result.title.empty());
+    EXPECT_TRUE(result.summary.empty());
+}
+
+TEST(ParseFrontmatterTest, SingleLine) {
+    auto result = parse_frontmatter("title: Hello");
+    EXPECT_EQ(result.title, "Hello");
+}
+
+TEST(ParseFrontmatterTest, EndingNewline) {
+    auto result = parse_frontmatter("title: Hello\n");
+    EXPECT_EQ(result.title, "Hello");
+}
+
+TEST(ParseFrontmatterTest, Lf) {
+    auto result = parse_frontmatter(
+        "title: Hello\n"
+        "summary: It is a typical English greeting.");
+    EXPECT_EQ(result.title, "Hello");
+    EXPECT_EQ(result.summary, "It is a typical English greeting.");
+}
+
+TEST(ParseFrontmatterTest, CrLf) {
+    auto result = parse_frontmatter(
+        "title: Hello\r\n"
+        "summary: It is a typical English greeting.");
+    EXPECT_EQ(result.title, "Hello");
+    EXPECT_EQ(result.summary, "It is a typical English greeting.");
+}
+
+TEST(ParseFrontmatterTest, Title) {
+    auto result = parse_frontmatter("title: Hello");
+    EXPECT_EQ(result.title, "Hello");
+}
+
+TEST(ParseFrontmatterTest, Summary) {
+    auto result = parse_frontmatter("summary: Hello");
+    EXPECT_EQ(result.summary, "Hello");
+}
+
 TEST(SplitFrontmatterTest, Empty) {
     auto [fm, md] = split_frontmatter("");
     EXPECT_EQ(fm, "");

@@ -5,8 +5,18 @@
 
 using namespace musings::markdown;
 
-ParsedFrontmatter musings::markdown::parse_frontmatter(std::string_view input) {
-    return {};
+ParsedFrontmatter musings::markdown::parse_frontmatter(
+    std::string_view input)
+{
+    ParsedFrontmatter result;
+    YAML::Node data = YAML::Load(input.data());
+
+    if (auto title = data["title"]; title)
+        result.title = title.as<std::string>();
+    if (auto summary = data["summary"]; summary)
+        result.summary = summary.as<std::string>();
+
+    return result;
 }
 
 std::pair<std::string_view, std::string_view>
