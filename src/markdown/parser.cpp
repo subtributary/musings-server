@@ -7,8 +7,10 @@ ParsedDocument Parser::join(
     ParsedFrontmatter frontmatter) const
 {
     //
+    return {};
 }
 
 ParsedDocument Parser::parse(std::string_view input) const {
     //
+    return {};
 }

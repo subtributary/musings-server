@@ -42,6 +42,7 @@ add_library(musings_markdown
     markdown/entities.cpp
     markdown/frontmatter.cpp
     markdown/markdown.cpp
+    markdown/parser.cpp
 )
 target_link_libraries(musings_markdown PUBLIC md4c::md4c)
 
