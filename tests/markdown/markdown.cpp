@@ -5,38 +5,62 @@
 using namespace musings::markdown;
 using namespace std::string_view_literals;
 
-TEST(ParseMarkdownTest, Empty) {
+namespace {
+    struct MockUrlTransform : UrlTransformer {
+        /// Last input seen by `process`.
+        mutable std::string seen_input;
+
+        /// If empty, `process` is an identity function.
+        /// If nonempty, `process` returns this value.
+        std::string forced_output;
+
+        std::string process(std::string_view input) const override {
+            this->seen_input = input;
+            if (!forced_output.empty())
+                return forced_output;
+            return std::string(input);
+        }
+    };
+
+    /// Helper function to succinctly parse Markdown without url transforms.
+    ParsedMarkdown parse_markdown(std::string_view input) {
+        MockUrlTransform url_transform;
+        return MarkdownParser(url_transform).parse(input);
+    }
+}
+
+TEST(MarkdownParserTest, Empty) {
     auto [content_html, title, summary] = parse_markdown("");
     EXPECT_EQ(content_html, "<article></article>");
     EXPECT_TRUE(title.empty());
     EXPECT_TRUE(summary.empty());
 }
 
-TEST(ParseMarkdownTest, Title) {
+TEST(MarkdownParserTest, Title) {
     auto doc = parse_markdown("# apples");
     EXPECT_EQ(doc.title, "apples");
     EXPECT_EQ(doc.html, "<article></article>");
 }
 
-TEST(ParseMarkdownTest, TitleNeedingEscaped) {
+TEST(MarkdownParserTest, TitleNeedingEscaped) {
     auto doc = parse_markdown("# apples & bananas");
     EXPECT_EQ(doc.title, "apples & bananas");
     EXPECT_EQ(doc.html, "<article></article>");
 }
 
-TEST(ParseMarkdownTest, TitleWithEntity) {
+TEST(MarkdownParserTest, TitleWithEntity) {
     auto doc = parse_markdown("# apples &amp; bananas");
     EXPECT_EQ(doc.title, "apples & bananas");
     EXPECT_EQ(doc.html, "<article></article>");
 }
 
-TEST(ParseMarkdownTest, TitleWithFormatting) {
+TEST(MarkdownParserTest, TitleWithFormatting) {
     auto doc = parse_markdown("# *apples*");
     EXPECT_EQ(doc.title, "apples");
     EXPECT_EQ(doc.html, "<article></article>");
 }
 
-TEST(ParseMarkdownTest, TitleWithHtml) {
+TEST(MarkdownParserTest, TitleWithHtml) {
     auto doc = parse_markdown("# <p>title</p>");
     EXPECT_EQ(doc.title, "<p>title</p>");
     EXPECT_EQ(doc.html, "<article></article>");
@@ -44,22 +68,22 @@ TEST(ParseMarkdownTest, TitleWithHtml) {
 
 // Further title testing is in heading tests.
 
-TEST(ParseMarkdownTest, Summary) {
+TEST(MarkdownParserTest, Summary) {
     auto doc = parse_markdown("apples");
     EXPECT_EQ(doc.summary, "apples");
 }
 
-TEST(ParseMarkdownTest, SummaryNeedingEscaped) {
+TEST(MarkdownParserTest, SummaryNeedingEscaped) {
     auto doc = parse_markdown("apples & bananas");
     EXPECT_EQ(doc.summary, "apples & bananas");
 }
 
-TEST(ParseMarkdownTest, SummaryWithEntity) {
+TEST(MarkdownParserTest, SummaryWithEntity) {
     auto doc = parse_markdown("apples &amp; bananas");
     EXPECT_EQ(doc.summary, "apples & bananas");
 }
 
-TEST(ParseMarkdownTest, SummaryWithHtml) {
+TEST(MarkdownParserTest, SummaryWithHtml) {
     auto doc = parse_markdown("<p>title</p>");
     EXPECT_EQ(doc.summary, "<p>title</p>");
 }
@@ -68,7 +92,7 @@ TEST(ParseMarkdownTest, SummaryWithHtml) {
 
 /* Parsing blocks */
 
-TEST(ParseMarkdownTest, Admonition) {
+TEST(MarkdownParserTest, Admonition) {
     auto doc = parse_markdown("> [!TIP]\n> hello");
     EXPECT_EQ(doc.html,
         "<article>"
@@ -76,7 +100,7 @@ TEST(ParseMarkdownTest, Admonition) {
         "</article>");
 }
 
-TEST(ParseMarkdownTest, InvalidAdmonition) {
+TEST(MarkdownParserTest, InvalidAdmonition) {
     auto doc = parse_markdown("> ![INVALID]\n> hello");
     EXPECT_EQ(doc.html,
         "<article>"
@@ -84,7 +108,7 @@ TEST(ParseMarkdownTest, InvalidAdmonition) {
         "</article>");
 }
 
-TEST(ParseMarkdownTest, CodeBlock) {
+TEST(MarkdownParserTest, CodeBlock) {
     auto doc = parse_markdown("```\nhello\n```");
     EXPECT_EQ(doc.html,
         "<article>"
@@ -92,7 +116,7 @@ TEST(ParseMarkdownTest, CodeBlock) {
         "</article>");
 }
 
-TEST(ParseMarkdownTest, CodeBlockWithLanguage) {
+TEST(MarkdownParserTest, CodeBlockWithLanguage) {
     auto doc = parse_markdown("```c++\nhello\n```");
     EXPECT_EQ(doc.html,
         "<article>"
@@ -100,7 +124,7 @@ TEST(ParseMarkdownTest, CodeBlockWithLanguage) {
         "</article>");
 }
 
-TEST(ParseMarkdownTest, CodeBlockWithNull) {
+TEST(MarkdownParserTest, CodeBlockWithNull) {
     auto doc = parse_markdown("```null\0\nhello\0\n```"sv);
 
     // md4c duplicates null characters in code blocks.
@@ -119,7 +143,7 @@ TEST(ParseMarkdownTest, CodeBlockWithNull) {
         "</article>");
 }
 
-TEST(ParseMarkdownTest, CodeBlockWithQuotes) {
+TEST(MarkdownParserTest, CodeBlockWithQuotes) {
     auto doc = parse_markdown("```\"c'\n\"hi'\n```");
     EXPECT_EQ(doc.html,
         "<article>"
@@ -127,7 +151,7 @@ TEST(ParseMarkdownTest, CodeBlockWithQuotes) {
         "</article>");
 }
 
-TEST(ParseMarkdownTest, Footnotes) {
+TEST(MarkdownParserTest, Footnotes) {
     auto doc = parse_markdown(
         "hello[^label]\n\n"
         "goodbye[^label]\n\n"
@@ -140,35 +164,35 @@ TEST(ParseMarkdownTest, Footnotes) {
         "</article>");
 }
 
-TEST(ParseMarkdownTest, TopHeading) {
+TEST(MarkdownParserTest, TopHeading) {
     auto doc = parse_markdown("# title");
     EXPECT_EQ(doc.html, "<article></article>");
     EXPECT_EQ(doc.title, "title");
 }
 
-TEST(ParseMarkdownTest, TopHeadingAfterParagraph) {
+TEST(MarkdownParserTest, TopHeadingAfterParagraph) {
     auto doc = parse_markdown("hello\n\n# title");
     EXPECT_EQ(doc.html, "<article><p>hello</p><h1>title</h1></article>");
     EXPECT_EQ(doc.title, "");
 }
 
-TEST(ParseMarkdownTest, OrderedList) {
+TEST(MarkdownParserTest, OrderedList) {
     auto doc = parse_markdown("1. apple\n2. banana");
     EXPECT_EQ(doc.html, "<article><ol start='1'><li>apple</li><li>banana</li></ol></article>");
 }
 
-TEST(ParseMarkdownTest, OrderedListWithStart) {
+TEST(MarkdownParserTest, OrderedListWithStart) {
     auto doc = parse_markdown("2. apple\n3. banana");
     EXPECT_EQ(doc.html, "<article><ol start='2'><li>apple</li><li>banana</li></ol></article>");
 }
 
-TEST(ParseMarkdownTest, Paragraphs) {
+TEST(MarkdownParserTest, Paragraphs) {
     auto doc = parse_markdown("hello\nbonjour\n\nhello again");
     EXPECT_EQ(doc.html, "<article><p>hello bonjour</p><p>hello again</p></article>");
     EXPECT_EQ(doc.summary, "hello bonjour");
 }
 
-TEST(ParseMarkdownTest, DirectBlockMappings) {
+TEST(MarkdownParserTest, DirectBlockMappings) {
     {
         auto doc = parse_markdown("---");
         EXPECT_EQ(doc.html, "<article><hr></article>");
@@ -185,31 +209,39 @@ TEST(ParseMarkdownTest, DirectBlockMappings) {
 
 /* Parsing inline formatting */
 
-TEST(ParseMarkdownTest, Link) {
-    auto doc = parse_markdown("[text](https://example.com)");
+TEST(MarkdownParserTest, Link) {
+    MockUrlTransform sentinel;
+    auto doc = MarkdownParser(sentinel).parse("[text](https://example.com)");
+    EXPECT_EQ(sentinel.seen_input, "https://example.com");
     EXPECT_EQ(doc.html,
         "<article><p>"
         "<a href='https://example.com'>text</a>"
         "</p></article>");
 }
 
-TEST(ParseMarkdownTest, LinkWithTitle) {
-    auto doc = parse_markdown("[text](https://example.com \"title\")");
+TEST(MarkdownParserTest, LinkWithTitle) {
+    MockUrlTransform sentinel;
+    auto doc = MarkdownParser(sentinel).parse(
+        "[text](https://example.com \"title\")");
+    EXPECT_EQ(sentinel.seen_input, "https://example.com");
     EXPECT_EQ(doc.html,
         "<article><p>"
         "<a href='https://example.com' title='title'>text</a>"
         "</p></article>");
 }
 
-TEST(ParseMarkdownTest, LinkWithEntity) {
-    auto doc = parse_markdown("[&amp;text](https://example.com/&amp; \"&amp;title\")"sv);
+TEST(MarkdownParserTest, LinkWithEntity) {
+    MockUrlTransform sentinel;
+    auto doc = MarkdownParser(sentinel).parse(
+        "[&amp;text](https://example.com/&amp; \"&amp;title\")"sv);
+    EXPECT_EQ(sentinel.seen_input, "https://example.com/&amp;");
     EXPECT_EQ(doc.html,
         "<article><p>"
         "<a href='https://example.com/&amp;' title='&amp;title'>&amp;text</a>"
         "</p></article>");
 }
 
-TEST(ParseMarkdownTest, LinkWithNull) {
+TEST(MarkdownParserTest, LinkWithNull) {
     auto doc = parse_markdown("[text\0](https://example.com/\0 \"title\0\")"sv);
 
     // Destinations with a null character cannot be parsed by md4c.
@@ -226,31 +258,39 @@ TEST(ParseMarkdownTest, LinkWithNull) {
         "</p></article>");
 }
 
-TEST(ParseMarkdownTest, Image) {
-    auto doc = parse_markdown("![alt](https://example.com)");
+TEST(MarkdownParserTest, Image) {
+    MockUrlTransform sentinel;
+    auto doc = MarkdownParser(sentinel).parse("![alt](https://example.com)");
+    EXPECT_EQ(sentinel.seen_input, "https://example.com");
     EXPECT_EQ(doc.html,
         "<article><p>"
         "<img src='https://example.com' alt='alt'>"
         "</p></article>");
 }
 
-TEST(ParseMarkdownTest, ImageWithTitle) {
-    auto doc = parse_markdown("![alt](https://example.com \"title\")");
+TEST(MarkdownParserTest, ImageWithTitle) {
+    MockUrlTransform sentinel;
+    auto doc = MarkdownParser(sentinel).parse(
+        "![alt](https://example.com \"title\")");
+    EXPECT_EQ(sentinel.seen_input, "https://example.com");
     EXPECT_EQ(doc.html,
         "<article><p>"
         "<img src='https://example.com' alt='alt' title='title'>"
         "</p></article>");
 }
 
-TEST(ParseMarkdownTest, ImageWithEntity) {
-    auto doc = parse_markdown("![&amp;](https://example.com/&amp; \"a&amp;b\")");
+TEST(MarkdownParserTest, ImageWithEntity) {
+    MockUrlTransform sentinel;
+    auto doc = MarkdownParser(sentinel).parse(
+        "![&amp;](https://example.com/&amp; \"a&amp;b\")");
+    EXPECT_EQ(sentinel.seen_input, "https://example.com/&amp;");
     EXPECT_EQ(doc.html,
         "<article><p>"
         "<img src='https://example.com/&amp;' alt='&amp;' title='a&amp;b'>"
         "</p></article>");
 }
 
-TEST(ParseMarkdownTest, ImageWithNull) {
+TEST(MarkdownParserTest, ImageWithNull) {
     auto doc = parse_markdown("![alt\0](https://example.com/\0 \"title\0\")"sv);
 
     // Destinations with a null character cannot be parsed by md4c.
@@ -267,7 +307,7 @@ TEST(ParseMarkdownTest, ImageWithNull) {
         "</p></article>");
 }
 
-TEST(ParseMarkdownTest, ImageWithFormattedAlt) {
+TEST(MarkdownParserTest, ImageWithFormattedAlt) {
     auto doc = parse_markdown("![*alt*](https://example.com)");
     EXPECT_EQ(doc.html,
         "<article><p>"
@@ -275,7 +315,7 @@ TEST(ParseMarkdownTest, ImageWithFormattedAlt) {
         "</p></article>");
 }
 
-TEST(ParseMarkdownTest, ImageWithinImage) {
+TEST(MarkdownParserTest, ImageWithinImage) {
     auto doc = parse_markdown("![one ![two](inner) three](outer)");
     EXPECT_EQ(doc.html,
         "<article><p>"
@@ -283,7 +323,7 @@ TEST(ParseMarkdownTest, ImageWithinImage) {
         "</p></article>");
 }
 
-TEST(ParseMarkdownTest, DirectSpanMappings) {
+TEST(MarkdownParserTest, DirectSpanMappings) {
     {
         auto doc = parse_markdown("`code`");
         EXPECT_EQ(doc.html, "<article><p><code>code</code></p></article>");
@@ -312,49 +352,49 @@ TEST(ParseMarkdownTest, DirectSpanMappings) {
 
 /* Parsing text */
 
-TEST(ParseMarkdownTest, Breaks) {
+TEST(MarkdownParserTest, Breaks) {
     auto doc = parse_markdown("hello\nworld\n\nbonjour\neveryone");
     EXPECT_EQ(doc.summary, "hello world");
     EXPECT_EQ(doc.html, "<article><p>hello world</p><p>bonjour everyone</p></article>");
 }
 
-TEST(ParseMarkdownTest, SingleAmpersand) {
+TEST(MarkdownParserTest, SingleAmpersand) {
     auto doc = parse_markdown("apples & bananas");
     EXPECT_EQ(doc.summary, "apples & bananas");
     EXPECT_EQ(doc.html, "<article><p>apples & bananas</p></article>");
 }
 
-TEST(ParseMarkdownTest, TextWithNullChar) {
+TEST(MarkdownParserTest, TextWithNullChar) {
     auto doc = parse_markdown("null\0"sv);
     EXPECT_EQ(doc.summary, "null\ufffd");
     EXPECT_EQ(doc.html, "<article><p>null\ufffd</p></article>");
 }
 
-TEST(ParseMarkdownTest, TextWithEntity) {
+TEST(MarkdownParserTest, TextWithEntity) {
     auto doc = parse_markdown("apples &amp; bananas");
     EXPECT_EQ(doc.summary, "apples & bananas");
     EXPECT_EQ(doc.html, "<article><p>apples &amp; bananas</p></article>");
 }
 
-TEST(ParseMarkdownTest, TextWithNumericEntity) {
+TEST(MarkdownParserTest, TextWithNumericEntity) {
     auto doc = parse_markdown("&#65;bc");
     EXPECT_EQ(doc.summary, "Abc");
     EXPECT_EQ(doc.html, "<article><p>&#65;bc</p></article>");
 }
 
-TEST(ParseMarkdownTest, TextWithHexEntity) {
+TEST(MarkdownParserTest, TextWithHexEntity) {
     auto doc = parse_markdown("&#x41;bc");
     EXPECT_EQ(doc.summary, "Abc");
     EXPECT_EQ(doc.html, "<article><p>&#x41;bc</p></article>");
 }
 
-TEST(ParseMarkdownTest, TextWithInvalidEntity) {
+TEST(MarkdownParserTest, TextWithInvalidEntity) {
     auto doc = parse_markdown("apples &zzzz; bananas");
     EXPECT_EQ(doc.summary, "apples &zzzz; bananas");
     EXPECT_EQ(doc.html, "<article><p>apples &zzzz; bananas</p></article>");
 }
 
-TEST(ParseMarkdownTest, TextWithHtml) {
+TEST(MarkdownParserTest, TextWithHtml) {
     auto doc = parse_markdown("<p>text</p>");
     EXPECT_EQ(doc.summary, "<p>text</p>");
     EXPECT_EQ(doc.html, "<article><p>&lt;p&gt;text&lt;/p&gt;</p></article>");

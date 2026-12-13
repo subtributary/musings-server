@@ -6,12 +6,13 @@
 
 #include "entities.h"
 #include "logging.h"
+#include "url-transformer.h"
 
 using namespace musings::markdown;
 
 namespace {
-    struct Context {
-        Document document;
+    struct Context : ParsedMarkdown {
+        const UrlTransformer& url_transformer;
 
         bool expect_title = true;
         bool in_title = false;
@@ -128,24 +129,24 @@ namespace {
     };
 
     void on_enter_admonition(Context* c, const MD_BLOCK_ADMONITION_DETAIL* d) {
-        c->document.html.append(std::format(
+        c->html.append(std::format(
             "<div class='admonition admonition-{}'>",
             escape({d->type.text, d->type.size})));
     }
 
     void on_enter_code(Context* c, const MD_BLOCK_CODE_DETAIL* d) {
         if (d->lang.text == nullptr) {
-            c->document.html.append("<pre><code>");
+            c->html.append("<pre><code>");
             return;
         }
 
-        c->document.html.append(std::format(
+        c->html.append(std::format(
             "<pre><code class='language-{}'>",
             escape({d->lang.text, d->lang.size})));
     }
 
     void on_enter_footnote_def(Context* c, const MD_BLOCK_FOOTNOTE_DEF_DETAIL* d) {
-        c->document.html.append(std::format(
+        c->html.append(std::format(
             "<li class='footnote' id='footnote-{}'>",
             d->id));
     }
@@ -156,19 +157,17 @@ namespace {
             return;
         }
 
-        c->document.html.append(std::format("<h{}>",  d->level));
+        c->html.append(std::format("<h{}>",  d->level));
     }
 
     void on_exit_h(Context* c, const MD_BLOCK_H_DETAIL* d) {
         if (!c->in_title)
-            c->document.html.append(std::format("</h{}>", d->level));
+            c->html.append(std::format("</h{}>", d->level));
         c->in_title = false;
     }
 
     void on_enter_ol(Context* c, const MD_BLOCK_OL_DETAIL* d) {
-        c->document.html.append(std::format(
-            "<ol start='{}'>",
-            d->start));
+        c->html.append(std::format("<ol start='{}'>", d->start));
     }
 
     void on_enter_p(Context* c) {
@@ -177,12 +176,12 @@ namespace {
             c->in_first_paragraph = true;
         }
 
-        c->document.html.append("<p>");
+        c->html.append("<p>");
     }
 
     void on_exit_p(Context* c) {
         c->in_first_paragraph = false;
-        c->document.html.append("</p>");
+        c->html.append("</p>");
     }
 
     int on_enter_block(MD_BLOCKTYPE type, void* detail, void* userdata) {
@@ -198,7 +197,7 @@ namespace {
             case MD_BLOCK_P: on_enter_p(ctx); break;
             default:
                 if (auto m = block_mappings.find(type); m != block_mappings.end())
-                    ctx->document.html.append(m->second.enter);
+                    ctx->html.append(m->second.enter);
                 break;
         }
 
@@ -218,7 +217,7 @@ namespace {
             case MD_BLOCK_P: on_exit_p(ctx); break;
             default:
                 if (auto m = block_mappings.find(type); m != block_mappings.end())
-                    ctx->document.html.append(m->second.exit);
+                    ctx->html.append(m->second.exit);
                 break;
         }
 
@@ -236,24 +235,22 @@ namespace {
     };
 
     void on_enter_a(Context* c, const MD_SPAN_A_DETAIL* d) {
-        std::string_view href{d->href.text, d->href.size};
+        auto href = c->url_transformer.process({d->href.text, d->href.size});
         std::string_view title{d->title.text, d->title.size};
 
         if (title.empty()) {
-            c->document.html.append(std::format(
-                "<a href='{}'>",
-                escape(href)));
+            c->html.append(std::format("<a href='{}'>", escape(href)));
             return;
         }
 
-        c->document.html.append(std::format(
+        c->html.append(std::format(
             "<a href='{}' title='{}'>",
             escape(href),
             escape(title)));
     }
 
     void on_enter_footnote_ref(Context* c, const MD_SPAN_FOOTNOTE_REF_DETAIL* d) {
-        c->document.html.append(std::format(
+        c->html.append(std::format(
             "<sup><a"
                 " class='footnote-reference'"
                 " href='#footnote-{}'"
@@ -266,10 +263,10 @@ namespace {
         if (c->image_nesting_level++ != 0)
             return;
 
+        auto src = c->url_transformer.process({d->src.text, d->src.size});
+
         // Leave the tag open because the succeeding text goes into `alt`.
-        c->document.html.append(std::format(
-            "<img src='{}' alt='",
-            escape({d->src.text, d->src.size})));
+        c->html.append(std::format("<img src='{}' alt='", escape(src)));
     }
 
     void on_leave_img(Context* c, const MD_SPAN_IMG_DETAIL* d) {
@@ -277,12 +274,12 @@ namespace {
             return;
 
         if (d->title.size == 0) {
-            c->document.html.append("'>");
+            c->html.append("'>");
             return;
         }
 
         std::string_view title{d->title.text, d->title.size};
-        c->document.html.append(std::format("' title='{}'>", escape(title)));
+        c->html.append(std::format("' title='{}'>", escape(title)));
     }
 
     int on_enter_span(MD_SPANTYPE type, void* detail, void* userdata) {
@@ -303,7 +300,7 @@ namespace {
             case MD_SPAN_FOOTNOTE_REF: on_enter_footnote_ref(ctx, d.footnote_ref); break;
             default:
                 if (auto m = span_mappings.find(type); m != span_mappings.end())
-                    ctx->document.html.append(m->second.enter);
+                    ctx->html.append(m->second.enter);
                 break;
         }
 
@@ -326,7 +323,7 @@ namespace {
             case MD_SPAN_IMG: on_leave_img(ctx, d.img); break;
             default:
                 if (auto m = span_mappings.find(type); m != span_mappings.end())
-                    ctx->document.html.append(m->second.exit);
+                    ctx->html.append(m->second.exit);
                 break;
         }
 
@@ -335,44 +332,44 @@ namespace {
 
     void on_break(Context* ctx, bool hard) {
         if (ctx->in_title) {
-            ctx->document.title.append(" ");
+            ctx->title.append(" ");
             return;
         }
 
         if (ctx->in_first_paragraph)
-            ctx->document.summary.append(" ");
+            ctx->summary.append(" ");
 
         if (hard && ctx->image_nesting_level == 0)
-            ctx->document.html.append("<br>");
+            ctx->html.append("<br>");
         else
-            ctx->document.html.append(" ");
+            ctx->html.append(" ");
     }
 
     void on_entity(Context* ctx, std::string_view name) {
         if (ctx->in_title) {
             auto value = resolve({name.data(), name.size()});
-            ctx->document.title.append(value);
+            ctx->title.append(value);
             return;
         }
 
         if (ctx->in_first_paragraph) {
             auto value = resolve({name.data(), name.size()});
-            ctx->document.summary.append(value);
+            ctx->summary.append(value);
         }
 
-        ctx->document.html.append(name);
+        ctx->html.append(name);
     }
 
     void on_text(Context* ctx, std::string_view text) {
         if (ctx->in_title) {
-            ctx->document.title.append(text);
+            ctx->title.append(text);
             return;
         }
 
         if (ctx->in_first_paragraph)
-            ctx->document.summary.append(text);
+            ctx->summary.append(text);
 
-        ctx->document.html.append(escape(text));
+        ctx->html.append(escape(text));
     }
 
     int on_text(
@@ -396,14 +393,10 @@ namespace {
     }
 }
 
-Document musings::markdown::parse_markdown(std::string_view input) {
-    // A much smaller limit is enforced by musings::filesystem,
-    // so this condition will never be true in the final program.
-    // That broader scope should not be considered here, so enforce a limit:
-    if (input.size() > std::numeric_limits<MD_SIZE>::max())
-        throw std::length_error("input size is too large to parse");
-
-    MD_PARSER parser = {
+MarkdownParser::MarkdownParser(const UrlTransformer& url_transformer)
+    : url_transformer_(url_transformer)
+{
+    parser_ = {
         .abi_version = 0,
         .flags = MD_DIALECT_COMMONMARK
             | MD_FLAG_ADMONITIONS
@@ -420,14 +413,24 @@ Document musings::markdown::parse_markdown(std::string_view input) {
         .debug_log = nullptr,
         .syntax = nullptr,
     };
+}
 
-    Context context;
+ParsedMarkdown MarkdownParser::parse(std::string_view input) const {
+    // A much smaller limit is enforced by musings::filesystem,
+    // so this condition will never be true in the final program.
+    // That broader scope should not be considered here, so enforce a limit:
+    if (input.size() > std::numeric_limits<MD_SIZE>::max())
+        throw std::length_error("input size is too large to parse");
 
-    if (md_parse(input.data(), input.size(), &parser, &context) != 0) {
+    Context context {
+        .url_transformer = url_transformer_,
+    };
+
+    if (md_parse(input.data(), input.size(), &parser_, &context) != 0) {
         error("The markdown file could not be parsed.")
-            .field("document.title", context.document.title);
+            .field("document.title", context.title);
         throw std::runtime_error("markdown could not be parsed");
     }
 
-    return context.document;
+    return static_cast<ParsedMarkdown>(context);
 }

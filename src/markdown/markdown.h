@@ -1,15 +1,25 @@
 #pragma once
 
+#include <md4c.h>
 #include <string>
 #include <string_view>
 
-#include "document.h"
+#include "url-transformer.h"
 
 namespace musings::markdown {
-    /// Parses a markdown document.
-    ///
-    /// @note This parser does not support frontmatter.
-    /// Use `Frontmatter::split` first to separate
-    /// the frontmatter from the markdown.
-    Document parse_markdown(std::string_view input);
+    struct ParsedMarkdown {
+        std::string html;
+        std::string title;
+        std::string summary;
+    };
+
+    class MarkdownParser {
+        MD_PARSER parser_;
+        const UrlTransformer& url_transformer_;
+
+    public:
+        explicit MarkdownParser(const UrlTransformer& url_transformer);
+
+        ParsedMarkdown parse(std::string_view input) const;
+    };
 }

@@ -1,14 +1,18 @@
 #pragma once
+#include <string>
 #include <string_view>
 
-#include "document.h"
-
 namespace musings::markdown {
-    inline Document parse_frontmatter(std::string_view input) {
+    struct ParsedFrontmatter {
+        std::string title;
+        std::string summary;
+    };
+
+    inline ParsedFrontmatter parse_frontmatter(std::string_view input) {
         return {}; // todo
     }
 
-    /// Splits a document into frontmatter and markdown.
+    /// Splits a document into frontmatter and Markdown.
     std::pair<std::string_view, std::string_view> split_frontmatter(
         std::string_view input);
 }
