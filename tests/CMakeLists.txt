@@ -22,7 +22,6 @@ add_executable(musings-tests
     markdown/entities.cpp
     markdown/frontmatter.cpp
     markdown/markdown.cpp
-    markdown/parser.cpp
     web/router.cpp
     web/static-files.cpp
     config.cpp

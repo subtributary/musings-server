@@ -18,13 +18,10 @@ namespace musings::markdown {
             : markdown_parser_(url_transformer)
         {}
 
-        /// Join the data from Markdown and frontmatter into one struct.
-        /// In case of conflicts, the frontmatter data takes priority.
-        ParsedDocument join(
-            ParsedMarkdown markdown,
-            ParsedFrontmatter frontmatter) const;
-
         /// Parse a Markdown document that may have frontmatter.
+        ///
+        /// If a property is defined by both frontmatter and Markdown,
+        /// the frontmatter value is used.
         ParsedDocument parse(std::string_view input) const;
     };
 }
