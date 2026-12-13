@@ -94,19 +94,6 @@ namespace {
         return std::string{reference};
     }
 
-    /// Alternative to a bunch of `static_cast`s from `userdata`.
-    union Detail {
-        void* raw;
-        MD_BLOCK_ADMONITION_DETAIL* admonition;
-        MD_BLOCK_CODE_DETAIL* code;
-        MD_BLOCK_FOOTNOTE_DEF_DETAIL* footnote_def;
-        MD_BLOCK_H_DETAIL* h;
-        MD_BLOCK_OL_DETAIL* ol;
-        MD_SPAN_A_DETAIL* a;
-        MD_SPAN_IMG_DETAIL* img;
-        MD_SPAN_FOOTNOTE_REF_DETAIL* footnote_ref;
-    };
-
 #define MAPPING(a, b, c) { a, { .enter = b, .exit = c } }
 
     struct Mapping {
@@ -185,16 +172,27 @@ namespace {
     }
 
     int on_enter_block(MD_BLOCKTYPE type, void* detail, void* userdata) {
-        Detail d { .raw = detail };
         auto ctx = static_cast<Context*>(userdata);
 
         switch (type) {
-            case MD_BLOCK_ADMONITION: on_enter_admonition(ctx, d.admonition); break;
-            case MD_BLOCK_CODE: on_enter_code(ctx, d.code); break;
-            case MD_BLOCK_FOOTNOTE_DEF: on_enter_footnote_def(ctx, d.footnote_def); break;
-            case MD_BLOCK_H: on_enter_h(ctx, d.h); break;
-            case MD_BLOCK_OL: on_enter_ol(ctx, d.ol); break;
-            case MD_BLOCK_P: on_enter_p(ctx); break;
+            case MD_BLOCK_ADMONITION:
+                on_enter_admonition(ctx, static_cast<MD_BLOCK_ADMONITION_DETAIL*>(detail));
+                break;
+            case MD_BLOCK_CODE:
+                on_enter_code(ctx, static_cast<MD_BLOCK_CODE_DETAIL*>(detail));
+                break;
+            case MD_BLOCK_FOOTNOTE_DEF:
+                on_enter_footnote_def(ctx, static_cast<MD_BLOCK_FOOTNOTE_DEF_DETAIL*>(detail));
+                break;
+            case MD_BLOCK_H:
+                on_enter_h(ctx, static_cast<MD_BLOCK_H_DETAIL*>(detail));
+                break;
+            case MD_BLOCK_OL:
+                on_enter_ol(ctx, static_cast<MD_BLOCK_OL_DETAIL*>(detail));
+                break;
+            case MD_BLOCK_P:
+                on_enter_p(ctx);
+                break;
             default:
                 if (auto m = block_mappings.find(type); m != block_mappings.end())
                     ctx->html.append(m->second.enter);
@@ -209,12 +207,15 @@ namespace {
     }
 
     int on_leave_block(MD_BLOCKTYPE type, void* detail, void* userdata) {
-        Detail d { .raw = detail };
         auto ctx = static_cast<Context*>(userdata);
 
         switch (type) {
-            case MD_BLOCK_H: on_exit_h(ctx, d.h); break;
-            case MD_BLOCK_P: on_exit_p(ctx); break;
+            case MD_BLOCK_H:
+                on_exit_h(ctx, static_cast<MD_BLOCK_H_DETAIL*>(detail));
+                break;
+            case MD_BLOCK_P:
+                on_exit_p(ctx);
+                break;
             default:
                 if (auto m = block_mappings.find(type); m != block_mappings.end())
                     ctx->html.append(m->second.exit);
@@ -283,7 +284,6 @@ namespace {
     }
 
     int on_enter_span(MD_SPANTYPE type, void* detail, void* userdata) {
-        Detail d { .raw = detail };
         auto ctx = static_cast<Context*>(userdata);
 
         // The title block cannot be formatted.
@@ -295,9 +295,15 @@ namespace {
             return 0;
 
         switch (type) {
-            case MD_SPAN_A: on_enter_a(ctx, d.a); break;
-            case MD_SPAN_IMG: on_enter_img(ctx, d.img); break;
-            case MD_SPAN_FOOTNOTE_REF: on_enter_footnote_ref(ctx, d.footnote_ref); break;
+            case MD_SPAN_A:
+                on_enter_a(ctx, static_cast<MD_SPAN_A_DETAIL*>(detail));
+                break;
+            case MD_SPAN_IMG:
+                on_enter_img(ctx, static_cast<MD_SPAN_IMG_DETAIL*>(detail));
+                break;
+            case MD_SPAN_FOOTNOTE_REF:
+                on_enter_footnote_ref(ctx, static_cast<MD_SPAN_FOOTNOTE_REF_DETAIL*>(detail));
+                break;
             default:
                 if (auto m = span_mappings.find(type); m != span_mappings.end())
                     ctx->html.append(m->second.enter);
@@ -308,7 +314,6 @@ namespace {
     }
 
     int on_leave_span(MD_SPANTYPE type, void* detail, void* userdata) {
-        Detail d { .raw = detail };
         auto ctx = static_cast<Context*>(userdata);
 
         // The title block cannot be formatted.
@@ -320,7 +325,9 @@ namespace {
             return 0;
 
         switch (type) {
-            case MD_SPAN_IMG: on_leave_img(ctx, d.img); break;
+            case MD_SPAN_IMG:
+                on_leave_img(ctx, static_cast<MD_SPAN_IMG_DETAIL*>(detail));
+                break;
             default:
                 if (auto m = span_mappings.find(type); m != span_mappings.end())
                     ctx->html.append(m->second.exit);
@@ -432,5 +439,9 @@ ParsedMarkdown MarkdownParser::parse(std::string_view input) const {
         throw std::runtime_error("markdown could not be parsed");
     }
 
-    return static_cast<ParsedMarkdown>(context);
+    return ParsedMarkdown {
+        .html = std::move(context.html),
+        .title = std::move(context.title),
+        .summary = std::move(context.summary),
+    };
 }
