@@ -25,6 +25,7 @@ add_executable(musings-tests
     markdown/markdown.cpp
     web/router.cpp
     web/static-files.cpp
+    web/templates.cpp
     config.cpp
 )
 target_link_libraries(musings-tests PRIVATE
