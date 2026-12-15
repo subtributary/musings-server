@@ -3,6 +3,7 @@
 
 #include "config.h"
 #include "logging.h"
+#include "post-viewer.h"
 #include "http/server.h"
 #include "web/router.h"
 #include "web/static-files.h"

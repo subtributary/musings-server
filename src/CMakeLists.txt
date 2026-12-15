@@ -53,7 +53,7 @@ target_link_libraries(musings_markdown PUBLIC yaml-cpp::yaml-cpp)
 add_library(musings_web
     web/router.cpp
     web/static-files.cpp
-    web/templates.cpp
+    web/template.cpp
 )
 target_link_libraries(musings_web PUBLIC pantor::inja)
 target_link_libraries(musings_web PUBLIC musings_filesystem)
