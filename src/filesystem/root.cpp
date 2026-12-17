@@ -46,7 +46,7 @@ std::vector<File> Root::list_files(std::string_view path) const {
     }
 
     std::vector<File> results;
-    fs_->list(path, [&](const FileSystem::DirectoryEntry& entry) {
+    fs_->list(*safe, [&](const FileSystem::DirectoryEntry& entry) {
         if (entry.is_regular_file)
             results.emplace_back(fs_, entry.path);
     });
