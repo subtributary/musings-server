@@ -61,15 +61,12 @@ target_link_libraries(musings_web PUBLIC musings_http)
 
 add_library(musings_root
     config.cpp
+    post-viewer.cpp
 )
 target_link_libraries(musings_root PRIVATE cxxopts::cxxopts)
 target_link_libraries(musings_root PRIVATE nlohmann_json::nlohmann_json)
+target_link_libraries(musings_root PUBLIC musings_markdown)
+target_link_libraries(musings_root PUBLIC musings_web)
 
 add_executable(musings-server main.cpp)
-target_link_libraries(musings-server PRIVATE
-    musings_filesystem
-    musings_http
-    musings_logging
-    musings_web
-    musings_root
-)
+target_link_libraries(musings-server PRIVATE musings_root)
