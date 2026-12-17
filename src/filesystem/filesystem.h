@@ -1,11 +1,18 @@
 #pragma once
 #include <filesystem>
-#include <utility>
+#include <functional>
+#include <vector>
 
 namespace musings::filesystem {
-    /// Light virtual wrapper around std::filesystem.
+    /// Thin virtual wrapper around std::filesystem.
     class FileSystem {
     public:
+        struct DirectoryEntry {
+            std::filesystem::path path;
+            bool is_directory;
+            bool is_regular_file;
+        };
+
         virtual ~FileSystem() = default;
 
         virtual std::filesystem::path canonical(
@@ -27,8 +34,11 @@ namespace musings::filesystem {
             return std::filesystem::file_size(path);
         }
 
-        virtual bool is_directory(const std::filesystem::path& path) const {
-            return std::filesystem::is_directory(path);
+        virtual bool is_directory(
+            const std::filesystem::path& path,
+            std::error_code& ec) const
+        {
+            return std::filesystem::is_directory(path, ec);
         }
 
         virtual bool is_regular_file(
@@ -37,6 +47,10 @@ namespace musings::filesystem {
         {
             return std::filesystem::is_regular_file(path, ec);
         }
+
+        virtual void list(
+            const std::filesystem::path& path,
+            std::function<void(const DirectoryEntry&)> cb) const;
 
         virtual std::string read(
             const std::filesystem::path& path,

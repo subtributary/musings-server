@@ -1,13 +1,19 @@
 #pragma once
 #include "filesystem/root.h"
+#include "markdown/parser.h"
 #include "web/route.h"
+#include "web/template.h"
 
 namespace musings {
     class PostViewer : public web::Route {
-        filesystem::Root root_;
+        const filesystem::Root& content_root_;
+        markdown::Parser parser_;
+        web::Template template_;
 
     public:
-        PostViewer(filesystem::Root root) : root_(std::move(root)) {}
+        PostViewer(
+            const filesystem::Root& content_root,
+            const filesystem::Root& templates_root);
 
     protected:
         bool handle_get(

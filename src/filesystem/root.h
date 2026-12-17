@@ -1,6 +1,7 @@
 #pragma once
 #include <filesystem>
 #include <optional>
+#include <vector>
 
 #include "file.h"
 #include "filesystem.h"
@@ -20,5 +21,12 @@ namespace musings::filesystem {
             const std::filesystem::path& root);
 
         std::optional<File> find(std::string_view path) const;
+
+        /// Lists regular files in a subdirectory of the root.
+        std::vector<File> list_files(std::string_view path = ".") const;
+
+    private:
+        std::optional<std::filesystem::path> safe_path(
+            std::string_view path) const;
     };
 }

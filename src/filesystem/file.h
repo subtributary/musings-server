@@ -8,6 +8,9 @@
 
 namespace musings::filesystem {
     /// An existing file on the file system.
+    ///
+    /// @warning This class does not validate the path.
+    /// Use `Root::find` to safely create a `File`.
     class File {
         std::shared_ptr<const FileSystem> fs_;
         std::filesystem::path path_;

@@ -4,6 +4,19 @@
 
 using namespace musings::filesystem;
 
+void FileSystem::list(
+    const std::filesystem::path& path,
+    std::function<void(const DirectoryEntry&)> cb) const
+{
+    for (auto& entry : std::filesystem::directory_iterator(path)) {
+        cb({
+            .path = path / entry,
+            .is_directory = entry.is_directory(),
+            .is_regular_file = entry.is_regular_file(),
+        });
+    }
+}
+
 std::string FileSystem::read(
     const std::filesystem::path& path,
     std::uintmax_t size) const

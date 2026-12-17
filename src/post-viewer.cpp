@@ -2,6 +2,13 @@
 
 using namespace musings;
 
+PostViewer::PostViewer(
+    const filesystem::Root& content_root,
+    const filesystem::Root& templates_root)
+{
+    //
+}
+
 bool PostViewer::handle_get(
     http::Response& response,
     const http::Request& request)

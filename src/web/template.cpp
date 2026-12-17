@@ -4,6 +4,22 @@
 
 using namespace musings::web;
 
+Template Template::load(const filesystem::Root& root, std::string_view name) {
+    auto file = root.find(name);
+    if (!file) {
+        error("Template file does not exist.")
+            .field("name", name);
+        throw std::runtime_error("template file does not exist");
+    }
+
+    Template tmpl{file->read()};
+
+    for (const auto& f : root.list_files("include"))
+        tmpl.add(f.path().filename(), f.read());
+
+    return tmpl;
+};
+
 Template::Template(std::string_view contents) {
     env_.set_search_included_templates_in_files(false);
 

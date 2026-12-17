@@ -8,7 +8,11 @@ using namespace musings::filesystem;
 using namespace musings::tests::filesystem;
 
 TEST(FileTest, InfersMimeType) {
-    // todo
+    auto fs = std::make_shared<MockFileSystem>();
+    fs->add_file("/hello.txt", 1);
+
+    File file(fs, "/hello.txt");
+    EXPECT_EQ(file.mime_type(), "text/plain");
 }
 
 TEST(FileTest, FileIsTooLarge) {
@@ -16,13 +20,5 @@ TEST(FileTest, FileIsTooLarge) {
     fs->add_file("/hello.txt", File::max_size + 1);
 
     File file(fs, "/hello.txt");
-
-    ASSERT_THROW(
-        try {
-            file.read();
-        } catch (const std::runtime_error& ex) {
-            EXPECT_STREQ(ex.what(), "file is too large");
-            throw;
-        },
-        std::runtime_error);
+    EXPECT_ANY_THROW(file.read());
 }

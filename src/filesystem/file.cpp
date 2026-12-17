@@ -68,6 +68,7 @@ namespace {
         {".js", "text/javascript"},
         {".md", "text/markdown"},
         {".mjs", "text/javascript"},
+        {".txt", "text/plain"},
 
         {".3gp", "video/3gpp"},
         {".3gpp", "video/3gpp"},

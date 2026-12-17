@@ -3,6 +3,7 @@
 #include <inja/inja.hpp>
 
 #include "viewmodel.h"
+#include "../filesystem/root.h"
 
 namespace musings::web {
     class Template {
@@ -10,6 +11,12 @@ namespace musings::web {
         inja::Template template_;
 
     public:
+        /// Loads the template with the specified file name,
+        /// and adds the files in the "include" directory to it.
+        static Template load(
+            const filesystem::Root& root,
+            std::string_view name);
+
         Template(std::string_view contents);
 
         /// Adds a template that may be included by the main template.

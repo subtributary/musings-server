@@ -2,6 +2,8 @@
 
 #include <gtest/gtest.h>
 
+#include "../filesystem/mock-filesystem.h"
+
 using namespace musings::web;
 
 TEST(TemplateTest, Empty) {
@@ -37,4 +39,16 @@ TEST(TemplateTest, DuplicateInclude) {
     // This behavior depends on inja::Environment::include_template().
     // I don't care whether it throws, but I want to know if it changes.
     EXPECT_NO_THROW(tmpl.add("who.txt", "world"));
+}
+
+TEST(TemplateTest, Load) {
+    using namespace musings::tests::filesystem;
+    using namespace musings::filesystem;
+
+    auto fs = std::make_shared<MockFileSystem>();
+    fs->add_file("/root/hello.txt");
+    fs->add_file("/root/include/goodbye.txt");
+    Root root(fs, "/root");
+
+    EXPECT_NO_THROW(Template::load(root, "hello.txt"));
 }
