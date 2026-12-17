@@ -1,5 +1,9 @@
 #pragma once
-#include <asio.hpp>
+#include <asio/awaitable.hpp>
+#include <asio/ip/tcp.hpp>
+#include <asio/streambuf.hpp>
+#include <istream>
+#include <string>
 
 namespace musings::http {
     /// Abstract class defining methods to read from a socket.

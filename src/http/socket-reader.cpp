@@ -1,5 +1,8 @@
 #include "socket-reader.h"
 
+#include <asio/read_until.hpp>
+#include <asio/redirect_error.hpp>
+#include <asio/use_awaitable.hpp>
 #include <stdexcept>
 
 using namespace musings::http;

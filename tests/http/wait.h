@@ -1,5 +1,10 @@
 #pragma once
-#include <asio.hpp>
+#include <asio/awaitable.hpp>
+#include <asio/co_spawn.hpp>
+#include <asio/io_context.hpp>
+#include <asio/use_future.hpp>
+#include <optional>
+#include <utility>
 
 /// Wraps an Asio awaitable to make it return an optional.
 ///

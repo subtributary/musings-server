@@ -34,6 +34,7 @@ add_library(musings_http
 )
 target_link_libraries(musings_http PUBLIC asio::asio)
 target_link_libraries(musings_http PUBLIC musings_logging)
+target_precompile_headers(musings_http PRIVATE <asio/awaitable.hpp> <asio/ip/tcp.hpp>)
 
 add_library(musings_logging
     logging/entry.cpp

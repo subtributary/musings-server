@@ -1,5 +1,8 @@
 #include "socket-writer.h"
 
+#include <asio/use_awaitable.hpp>
+#include <asio/write.hpp>
+
 using namespace musings::http;
 
 AsioSocketWriter::AsioSocketWriter(asio::ip::tcp::socket& socket) :

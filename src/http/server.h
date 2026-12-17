@@ -1,5 +1,11 @@
 #pragma once
-#include <asio.hpp>
+#include <asio/awaitable.hpp>
+#include <asio/io_context.hpp>
+#include <asio/ip/tcp.hpp>
+#include <concepts>
+#include <memory>
+#include <string_view>
+#include <utility>
 
 #include "middleware/connection.h"
 #include "middleware/head.h"

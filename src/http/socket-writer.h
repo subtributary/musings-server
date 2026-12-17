@@ -1,5 +1,7 @@
 #pragma once
-#include <asio.hpp>
+#include <asio/awaitable.hpp>
+#include <asio/ip/tcp.hpp>
+#include <string_view>
 
 namespace musings::http {
     /// Abstract class defining methods to write to a socket.

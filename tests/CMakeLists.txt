@@ -36,6 +36,7 @@ target_link_libraries(musings-tests PRIVATE
     musings_web
     musings_root)
 target_link_libraries(musings-tests PRIVATE GTest::gmock_main)
+target_precompile_headers(musings-tests PRIVATE <gtest/gtest.h> <gmock/gmock.h>)
 
 include(GoogleTest)
 gtest_discover_tests(musings-tests)

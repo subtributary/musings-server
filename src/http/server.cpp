@@ -1,5 +1,10 @@
 #include "server.h"
 
+#include <asio/co_spawn.hpp>
+#include <asio/detached.hpp>
+#include <asio/use_awaitable.hpp>
+#include <optional>
+
 #include "exceptions.h"
 #include "logging.h"
 #include "middleware.h"
