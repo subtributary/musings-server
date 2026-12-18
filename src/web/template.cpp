@@ -7,8 +7,9 @@ using namespace musings::web;
 Template Template::load(const filesystem::Root& root, std::string_view name) {
     auto file = root.find(name);
     if (!file) {
-        error("Template file does not exist.")
-            .field("name", name);
+        error("The template file does not exist.")
+            .field("name", name)
+            .field("root", root.path().string());
         throw std::runtime_error("template file does not exist");
     }
 
@@ -26,7 +27,7 @@ Template::Template(std::string_view contents) {
     try {
         template_ = env_.parse(contents);
     } catch (const inja::ParserError& ex) {
-        error("Template could not be parsed.")
+        error("The template could not be parsed.")
             .field("ex.what()", ex.what());
         throw;
     }
@@ -37,7 +38,7 @@ void Template::add(const std::string& name, std::string_view contents) {
         auto tmpl = env_.parse(contents);
         env_.include_template(name, tmpl);
     } catch (const inja::ParserError& ex) {
-        error("Template could not be parsed.")
+        error("The template could not be parsed.")
             .field("name", name)
             .field("ex.what()", ex.what());
         throw;

@@ -2,7 +2,7 @@
 #include "logging/logging.h"
 
 namespace musings {
-    inline constexpr std::string_view log_category = "root";
+    inline constexpr std::string_view log_category = "main";
 
     inline logging::Entry info(std::string_view what) {
         return logging::info(log_category, what);

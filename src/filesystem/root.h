@@ -9,7 +9,7 @@
 namespace musings::filesystem {
     class Root {
         std::shared_ptr<const FileSystem> fs_;
-        std::filesystem::path root_;
+        std::filesystem::path path_;
 
     public:
         explicit Root(const std::filesystem::path& path) :
@@ -24,6 +24,10 @@ namespace musings::filesystem {
 
         /// Lists regular files in a subdirectory of the root.
         std::vector<File> list_files(std::string_view path = ".") const;
+
+        std::filesystem::path path() const {
+            return path_;
+        }
 
     private:
         std::optional<std::filesystem::path> safe_path(

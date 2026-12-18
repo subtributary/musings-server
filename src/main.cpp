@@ -33,12 +33,12 @@ int main(int argc, char** argv) {
     try {
         filesystem::Root content_root(config.content_path);
         filesystem::Root assets_root(config.theme_path / "assets");
-        filesystem::Root templates_root(config.theme_path / "templates");
+        filesystem::Root theme_root(config.theme_path);
 
         http::Server server(config.bind_address, config.bind_port);
         server.use<web::Router>()
             ->add<web::StaticFiles>("/_assets/", assets_root)
-            ->add<PostViewer>(content_root, templates_root)
+            ->add<PostViewer>(content_root, theme_root)
             ->add<web::StaticFiles>("/", content_root);
 
         info("Starting server.");

@@ -21,10 +21,10 @@ Entry musings::logging::info(std::string_view where, std::string_view what) {
 
 Entry musings::logging::warn(std::string_view where, std::string_view what) {
     std::lock_guard lock(mutex_);
-    return Entry(out_, Category::Information, where, what);
+    return Entry(out_, Category::Warning, where, what);
 }
 
 Entry musings::logging::error(std::string_view where, std::string_view what) {
     std::lock_guard lock(mutex_);
-    return Entry(out_, Category::Information, where, what);
+    return Entry(out_, Category::Error, where, what);
 }

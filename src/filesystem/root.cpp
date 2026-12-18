@@ -9,10 +9,10 @@ using namespace std::string_view_literals;
 Root::Root(
     std::shared_ptr<const FileSystem> fs,
     const std::filesystem::path& root)
-    : fs_(std::move(fs)), root_(fs_->canonical(root))
+    : fs_(std::move(fs)), path_(fs_->canonical(root))
 {
-    if (std::error_code ec; !fs_->is_directory(root_, ec) || ec) {
-        error("The path is not an accessible directory.")
+    if (std::error_code ec; !fs_->is_directory(path_, ec) || ec) {
+        error("Root path is not an accessible directory.")
             .field("path", root.string());
         throw std::runtime_error("root is not a directory");
     }
@@ -32,17 +32,18 @@ std::optional<File> Root::find(std::string_view path) const {
 std::vector<File> Root::list_files(std::string_view path) const {
     auto safe = safe_path(path);
     if (!safe) {
-        error("An unsafe or invalid path was given for directory listing.")
-            .field("root", root_.string())
+        error("Refusing to list files at unsafe path.")
+            .field("root", path_.string())
             .field("path", path);
         throw std::runtime_error("path is unsafe or invalid");
     }
 
     if (std::error_code ec; !fs_->is_directory(*safe, ec) || ec) {
-        error("A non-directory path was given for directory listing.")
-            .field("root", root_.string())
+        warn("Unable to list files in directory."
+             " It will be treated as an empty directory.")
+            .field("root", path_.string())
             .field("path", path);
-        throw std::runtime_error("path is not a directory");
+        return {};
     }
 
     std::vector<File> results;
@@ -70,13 +71,13 @@ std::optional<std::filesystem::path> Root::safe_path(
 
     // Resolve path. This may access the filesystem.
     std::error_code ec;
-    auto absolute_path = fs_->canonical(root_ / parsed_path, ec);
+    auto absolute_path = fs_->weakly_canonical(path_ / parsed_path, ec);
     if (ec)
         return std::nullopt;
 
     // Verify path is beneath root.
-    auto root_end = std::ranges::mismatch(root_, absolute_path).in1;
-    if (root_end != root_.end())
+    auto root_end = std::ranges::mismatch(path_, absolute_path).in1;
+    if (root_end != path_.end())
         return std::nullopt;
 
     return absolute_path;

@@ -9,7 +9,7 @@ ParsedFrontmatter musings::markdown::parse_frontmatter(
     std::string_view input)
 {
     ParsedFrontmatter result;
-    YAML::Node data = YAML::Load(input.data());
+    YAML::Node data = YAML::Load(std::string(input));
 
     if (auto title = data["title"]; title)
         result.title = title.as<std::string>();

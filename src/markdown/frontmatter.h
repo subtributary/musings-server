@@ -8,7 +8,8 @@ namespace musings::markdown {
         std::string summary;
     };
 
-    ParsedFrontmatter parse_frontmatter(std::string_view input);
+    ParsedFrontmatter parse_frontmatter(
+        std::string_view input);
 
     /// Splits a document into frontmatter and Markdown.
     std::pair<std::string_view, std::string_view> split_frontmatter(

@@ -20,16 +20,6 @@ std::filesystem::path MockFileSystem::canonical(const std::filesystem::path& pat
     return path.lexically_normal();
 }
 
-std::filesystem::path MockFileSystem::canonical(
-    const std::filesystem::path& path,
-    std::error_code& ec) const
-{
-    std::string key = path_key(path);
-    if (!directories_.contains(key) && !file_sizes_.contains(key))
-        ec = std::make_error_code(std::errc::no_such_file_or_directory);
-    return path.lexically_normal();
-}
-
 std::uintmax_t MockFileSystem::file_size(const std::filesystem::path& path) const {
     auto i = file_sizes_.find(path_key(path));
     if (i == file_sizes_.end())
@@ -102,4 +92,11 @@ void MockFileSystem::add_file(const std::filesystem::path& path, int size) {
         directories_.insert(path_key(current /= part));
 
     file_sizes_[path_key(path)] = size;
+}
+
+std::filesystem::path MockFileSystem::weakly_canonical(
+    const std::filesystem::path& path,
+    std::error_code& ec) const
+{
+    return path.lexically_normal();
 }

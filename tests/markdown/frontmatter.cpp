@@ -42,6 +42,14 @@ TEST(ParseFrontmatterTest, CrLf) {
     EXPECT_EQ(result.summary, "It is a typical English greeting.");
 }
 
+// If the document continues after the frontmatter ends.
+TEST(ParseFrontmatterTest, UnterminatedString) {
+    std::string input = "\ntitle: Hello";
+    std::string_view frontmatter{input.data(), 1};
+    auto result = parse_frontmatter(frontmatter);
+    EXPECT_NE(result.title, "Hello");
+}
+
 TEST(ParseFrontmatterTest, Title) {
     auto result = parse_frontmatter("title: Hello");
     EXPECT_EQ(result.title, "Hello");

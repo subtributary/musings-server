@@ -21,13 +21,6 @@ namespace musings::filesystem {
             return std::filesystem::canonical(path);
         }
 
-        virtual std::filesystem::path canonical(
-            const std::filesystem::path& path,
-            std::error_code& ec) const
-        {
-            return std::filesystem::canonical(path, ec);
-        }
-
         virtual std::uintmax_t file_size(
             const std::filesystem::path& path) const
         {
@@ -55,5 +48,12 @@ namespace musings::filesystem {
         virtual std::string read(
             const std::filesystem::path& path,
             std::uintmax_t size) const;
+
+        virtual std::filesystem::path weakly_canonical(
+            const std::filesystem::path& path,
+            std::error_code& ec) const
+        {
+            return std::filesystem::weakly_canonical(path, ec);
+        }
     };
 }
